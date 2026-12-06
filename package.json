@@ -12,10 +12,10 @@
   ],
   "license": "MIT",
   "author": "luarss <song.luar@a5x.ai>",
-  "homepage": "https://github.com/luarss/free-llm-router",
+  "homepage": "https://github.com/luarss/tollfree",
   "repository": {
     "type": "git",
-    "url": "https://github.com/luarss/free-llm-router.git"
+    "url": "https://github.com/luarss/tollfree.git"
   },
   "type": "commonjs",
   "main": "dist/index.js",
