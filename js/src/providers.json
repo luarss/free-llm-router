@@ -6,19 +6,9 @@
       "base_url": "https://api.groq.com/openai/v1",
       "key_env": "GROQ_API_KEY",
       "models": [
-        "llama-3.3-70b-versatile",
-        "llama-3.1-8b-instant",
-        "qwen/qwen3-32b"
-      ]
-    },
-    {
-      "name": "cerebras",
-      "base_url": "https://api.cerebras.ai/v1",
-      "key_env": "CEREBRAS_API_KEY",
-      "models": [
-        "llama-3.3-70b",
-        "llama3.1-8b",
-        "qwen-3-32b"
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "qwen/qwen3.8-27b"
       ]
     },
     {
@@ -35,9 +25,52 @@
       "base_url": "https://openrouter.ai/api/v1",
       "key_env": "OPENROUTER_API_KEY",
       "models": [
-        "meta-llama/llama-3.3-70b-instruct:free",
-        "google/gemini-2.0-flash-exp:free"
+        "google/gemma-4-31b-it:free",
+        "nvidia/nemotron-3.5-lightning:free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free"
       ]
+    },
+    {
+      "name": "zai",
+      "base_url": "https://api.z.ai/api/paas/v4",
+      "key_env": "ZAI_API_KEY",
+      "models": [
+        "glm-4.7-flash",
+        "glm-4.5-flash"
+      ]
+    },
+    {
+      "name": "runcrate",
+      "base_url": "https://api.runcrate.ai/v1",
+      "key_env": "RUNCRATE_API_KEY",
+      "models": [
+        "deepseek-ai/DeepSeek-V4.1-Flash",
+        "zai-org/GLM-5.3-Flash",
+        "openai/gpt-oss-120b"
+      ]
+    },
+    {
+      "name": "cloudflare",
+      "base_url": "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1",
+      "base_url_env": "CLOUDFLARE_AI_BASE_URL",
+      "key_env": "CLOUDFLARE_API_TOKEN",
+      "models": [
+        "@cf/openai/gpt-oss-120b",
+        "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        "@cf/zai-org/glm-4.7-flash"
+      ],
+      "opt_in": true
+    },
+    {
+      "name": "cerebras",
+      "base_url": "https://api.cerebras.ai/v1",
+      "key_env": "CEREBRAS_API_KEY",
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "opt_in": true,
+      "paid": true
     },
     {
       "name": "mistral",
@@ -46,15 +79,9 @@
       "models": [
         "mistral-small-latest",
         "open-mistral-nemo"
-      ]
-    },
-    {
-      "name": "zai",
-      "base_url": "https://api.z.ai/api/paas/v4",
-      "key_env": "ZAI_API_KEY",
-      "models": [
-        "glm-4-flash"
-      ]
+      ],
+      "opt_in": true,
+      "paid": true
     },
     {
       "name": "deepseek",
@@ -69,11 +96,11 @@
     {
       "name": "mimo",
       "base_url": "https://api.xiaomimimo.com/v1",
+      "base_url_env": "MIMO_BASE_URL",
       "key_env": "MIMO_API_KEY",
       "key_env_aliases": [
         "XIAOMI_API_KEY"
       ],
-      "base_url_env": "MIMO_BASE_URL",
       "models": [
         "mimo-v2.5"
       ],
@@ -85,7 +112,7 @@
       "base_url": "https://integrate.api.nvidia.com/v1",
       "key_env": "NVIDIA_API_KEY",
       "models": [
-        "nvidia/nemotron-3-super-120b-a12b"
+        "nvidia/nemotron-3-ultra-550b-a55b"
       ],
       "opt_in": true
     },
@@ -96,12 +123,16 @@
       "models": [
         "gpt-oss:120b-cloud"
       ],
-      "opt_in": true
+      "opt_in": true,
+      "paid": true
     },
     {
       "name": "kilocode",
       "base_url": "https://api.kilo.ai/api/gateway",
       "key_env": "KILOCODE_API_KEY",
+      "key_env_aliases": [
+        "KILO_API_KEY"
+      ],
       "models": [
         "nvidia/nemotron-3-ultra-550b-a55b:free"
       ],

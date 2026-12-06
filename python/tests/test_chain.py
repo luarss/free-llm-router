@@ -5,8 +5,8 @@ from tollfree import build_chain, default_chain, resolve_provider
 
 def test_default_chain_excludes_opt_in_catalog_entries():
     names = [provider.name for provider in default_chain(env={})]
-    assert names == ["groq", "cerebras", "google", "openrouter", "mistral", "zai"]
-    assert not {"deepseek", "mimo", "nvidia", "ollama", "kilocode"} & set(names)
+    assert names == ["groq", "google", "openrouter", "zai", "runcrate"]
+    assert not {"cloudflare", "cerebras", "mistral", "deepseek", "mimo", "nvidia", "ollama", "kilocode"} & set(names)
 
 
 def test_build_chain_keeps_caller_order_and_drops_missing_keys():

@@ -1,6 +1,6 @@
 {
   "name": "tollfree",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "One chat() call over free-tier LLM providers, with automatic model + provider failover.",
   "keywords": [
     "llm",
