@@ -11,6 +11,17 @@ dests=(
   "$root/js/src/providers.json"
 )
 
+if [[ "${1:-}" == "--check" ]]; then
+  drift=0
+  for dest in "${dests[@]}"; do
+    if ! cmp -s "$src" "$dest"; then
+      echo "drift: ${dest#$root/} differs from providers.json (run scripts/sync-providers.sh)"
+      drift=1
+    fi
+  done
+  exit "$drift"
+fi
+
 for dest in "${dests[@]}"; do
   mkdir -p "$(dirname "$dest")"
   cp "$src" "$dest"

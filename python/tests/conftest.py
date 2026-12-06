@@ -13,7 +13,9 @@ router should land on this provider/model (or raise AllProvidersFailed).
 import pytest
 import requests
 
-from tollfree import router
+from tollfree import chain, router, transport
+
+DEFAULT_CHAIN = chain.default_chain(env={})
 
 
 class FakeResp:
@@ -21,13 +23,14 @@ class FakeResp:
         self.status_code = status
         self._model = model
         self.text = f'{{"error":"simulated HTTP {status}"}}'
+        self.headers = {}
 
     def json(self):
         return {"choices": [{"message": {"content": f"<reply via {self._model}>"}}]}
 
 
 def _provider_of(url):
-    return next(p["name"] for p in router.PROVIDERS if p["base_url"] in url)
+    return next(p.name for p in DEFAULT_CHAIN if p.base_url in url)
 
 
 def _resolve(rules, provider, model):
@@ -48,13 +51,9 @@ def router_sim(monkeypatch):
 
     def run(rules, keys=None):
         present = (
-            {p["key_env"] for p in router.PROVIDERS} if keys is None else set(keys)
+            {p.key_env for p in DEFAULT_CHAIN} if keys is None else set(keys)
         )
-        env = {
-            p["key_env"]: "sk-fake"
-            for p in router.PROVIDERS
-            if p["key_env"] in present
-        }
+        env = {p.key_env: "sk-fake" for p in DEFAULT_CHAIN if p.key_env in present}
 
         def fake_getenv(name, default=None):
             return env.get(name, default)
@@ -68,8 +67,8 @@ def router_sim(monkeypatch):
                 raise requests.ConnectionError("simulated connection drop")
             return FakeResp(outcome, json["model"])
 
-        monkeypatch.setattr(router.os, "getenv", fake_getenv)
-        monkeypatch.setattr(router.requests, "post", fake_post)
+        monkeypatch.setattr(chain.os, "getenv", fake_getenv)
+        monkeypatch.setattr(transport.requests, "post", fake_post)
 
         try:
             text, meta = router.chat("ping", return_meta=True)

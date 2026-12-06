@@ -12,7 +12,9 @@ Status handling:
 
 import pytest
 
-from tollfree import router
+from tollfree.chain import default_chain
+
+DEFAULT_CHAIN = default_chain(env={})
 
 
 # Default models of the first three providers, for readable assertions.
@@ -68,30 +70,30 @@ def test_cascade_across_multiple_providers(router_sim):
 
 def test_missing_key_skips_provider_without_http(router_sim):
     # no groq key -> skip straight to cerebras
-    keys = [p["key_env"] for p in router.PROVIDERS if p["name"] != "groq"]
+    keys = [p.key_env for p in DEFAULT_CHAIN if p.name != "groq"]
     status, provider, _, _ = router_sim({}, keys=keys)
     assert status == "ok"
     assert provider == "cerebras"
 
 
 def test_all_providers_fail_raises_with_diagnostics(router_sim):
-    status, detail = router_sim({p["name"]: 500 for p in router.PROVIDERS})
+    status, detail = router_sim({p.name: 500 for p in DEFAULT_CHAIN})
     assert status == "fail"
     # every model on every provider should appear in the aggregated error
-    for p in router.PROVIDERS:
-        for m in p["models"]:
-            assert f"{p['name']}/{m}" in detail
+    for p in DEFAULT_CHAIN:
+        for m in p.models:
+            assert f"{p.name}/{m}" in detail
 
 
 def test_no_keys_at_all_raises(router_sim):
     status, detail = router_sim({}, keys=[])
     assert status == "fail"
     # each provider skipped for a missing key
-    for p in router.PROVIDERS:
-        assert p["key_env"] in detail
+    for p in DEFAULT_CHAIN:
+        assert p.key_env in detail
 
 
 def test_priority_order_matches_registry(router_sim):
     # sanity: the first provider tried is the first in providers.json
     status, provider, _, _ = router_sim({})
-    assert provider == router.PROVIDERS[0]["name"]
+    assert provider == DEFAULT_CHAIN[0].name

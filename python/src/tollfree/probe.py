@@ -11,11 +11,8 @@ For each provider that has a key in .env, this:
 import os
 
 import requests
-from dotenv import load_dotenv
 
 from ._registry import PROVIDERS
-
-load_dotenv()
 
 # Header names providers use to advertise limits/quota. We match loosely.
 _LIMIT_HINTS = ("ratelimit", "rate-limit", "retry-after", "x-request", "quota")
