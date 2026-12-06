@@ -8,13 +8,14 @@ on:
 
 jobs:
   python:
-    name: python ${{ matrix.python-version }}
+    name: python ${{ matrix.python-version }} (${{ matrix.resolution }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         # floor from requires-python (>=3.9) and the current dev version
         python-version: ["3.9", "3.13"]
+        resolution: ["highest", "lowest-direct"]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,7 +29,7 @@ jobs:
         working-directory: python
         # uv run creates a managed venv, installs the project + test extra, and
         # runs pytest against the Python provisioned by setup-uv.
-        run: uv run --extra test pytest
+        run: uv run --isolated --resolution ${{ matrix.resolution }} --extra test pytest
 
   js:
     name: js (node ${{ matrix.node-version }})
