@@ -17,63 +17,54 @@ from tollfree.chain import default_chain
 DEFAULT_CHAIN = default_chain(env={})
 
 
-# Default models of the first three providers, for readable assertions.
-GROQ_DEFAULT = "llama-3.3-70b-versatile"
-GROQ_SECOND = "llama-3.1-8b-instant"
-CEREBRAS_DEFAULT = "llama-3.3-70b"
+FIRST, SECOND, THIRD, FOURTH = DEFAULT_CHAIN[:4]
+FIRST_DEFAULT, FIRST_SECOND = FIRST.models[:2]
 
 
 def test_happy_path_uses_first_provider_first_model(router_sim):
     status, provider, model, text = router_sim({})
     assert status == "ok"
-    assert (provider, model) == ("groq", GROQ_DEFAULT)
-    assert text == f"<reply via {GROQ_DEFAULT}>"
+    assert (provider, model) == (FIRST.name, FIRST_DEFAULT)
+    assert text == f"<reply via {FIRST_DEFAULT}>"
 
 
 def test_model_rotation_stays_within_provider(router_sim):
-    # only groq's default model is rate-limited -> its 2nd model should answer
-    status, provider, model, _ = router_sim({f"groq/{GROQ_DEFAULT}": 429})
+    status, provider, model, _ = router_sim({f"{FIRST.name}/{FIRST_DEFAULT}": 429})
     assert status == "ok"
-    assert (provider, model) == ("groq", GROQ_SECOND)
+    assert (provider, model) == (FIRST.name, FIRST_SECOND)
 
 
 def test_provider_exhausted_falls_over_to_next(router_sim):
-    # every groq model 429 -> fall over to cerebras
-    status, provider, model, _ = router_sim({"groq": 429})
+    status, provider, model, _ = router_sim({FIRST.name: 429})
     assert status == "ok"
-    assert (provider, model) == ("cerebras", CEREBRAS_DEFAULT)
+    assert (provider, model) == (SECOND.name, SECOND.model)
 
 
 @pytest.mark.parametrize("bad_key_status", [401, 403])
 def test_auth_error_skips_whole_provider(router_sim, bad_key_status):
-    # 401/403 must skip groq entirely (not try its other models) -> cerebras
-    status, provider, model, _ = router_sim({"groq": bad_key_status})
+    status, provider, model, _ = router_sim({FIRST.name: bad_key_status})
     assert status == "ok"
-    assert provider == "cerebras"
+    assert provider == SECOND.name
 
 
 @pytest.mark.parametrize("retryable", [429, 404, 500, 502, 503, "timeout", "conn"])
 def test_retryable_outcomes_advance_one_model(router_sim, retryable):
-    # groq default fails with a retryable outcome; its 2nd model still answers
-    status, provider, model, _ = router_sim({f"groq/{GROQ_DEFAULT}": retryable})
+    status, provider, model, _ = router_sim({f"{FIRST.name}/{FIRST_DEFAULT}": retryable})
     assert status == "ok"
-    assert (provider, model) == ("groq", GROQ_SECOND)
+    assert (provider, model) == (FIRST.name, FIRST_SECOND)
 
 
 def test_cascade_across_multiple_providers(router_sim):
-    status, provider, _, _ = router_sim(
-        {"groq": 429, "cerebras": 500, "google": 404}
-    )
+    status, provider, _, _ = router_sim({FIRST.name: 429, SECOND.name: 500, THIRD.name: 404})
     assert status == "ok"
-    assert provider == "openrouter"
+    assert provider == FOURTH.name
 
 
 def test_missing_key_skips_provider_without_http(router_sim):
-    # no groq key -> skip straight to cerebras
-    keys = [p.key_env for p in DEFAULT_CHAIN if p.name != "groq"]
+    keys = [p.key_env for p in DEFAULT_CHAIN if p.name != FIRST.name]
     status, provider, _, _ = router_sim({}, keys=keys)
     assert status == "ok"
-    assert provider == "cerebras"
+    assert provider == SECOND.name
 
 
 def test_all_providers_fail_raises_with_diagnostics(router_sim):

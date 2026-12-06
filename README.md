@@ -21,8 +21,8 @@ import { chat } from "tollfree";
 const reply = await chat("Explain the CAP theorem in two sentences.");
 ```
 
-Set any of `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `MISTRAL_API_KEY`, `ZAI_API_KEY`; providers without a key are skipped. See [python/](python/) and [js/](js/) for custom chains, retries and JSON calls.
+Set any of `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `ZAI_API_KEY`, `RUNCRATE_API_KEY`; providers without a key are skipped. See [python/](python/) and [js/](js/) for custom chains, retries and JSON calls.
 
 ## Providers
 
-[`providers.json`](providers.json) is the single registry. After editing it, run `./scripts/sync-providers.sh`.
+[`providers.json`](providers.json) is the single registry. Opt-in entries are only used when named; `cloudflare` also needs `CLOUDFLARE_AI_BASE_URL` set to your account's `/ai/v1` URL. After editing it, run `./scripts/sync-providers.sh`.

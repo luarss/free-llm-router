@@ -6,7 +6,7 @@ import { buildChain, defaultChain, resolveProvider } from "../src/index";
 describe("defaultChain", () => {
   it("excludes opt-in catalog entries", () => {
     const names = defaultChain({}).map((provider) => provider.name);
-    assert.deepEqual(names, ["groq", "cerebras", "google", "openrouter", "mistral", "zai"]);
+    assert.deepEqual(names, ["groq", "google", "openrouter", "zai", "runcrate"]);
   });
 });
 
