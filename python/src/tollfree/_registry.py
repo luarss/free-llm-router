@@ -15,3 +15,7 @@ def load_providers():
 
 
 PROVIDERS = load_providers()
+
+
+def find_entry(name):
+    return next((entry for entry in PROVIDERS if entry["name"] == name), None)

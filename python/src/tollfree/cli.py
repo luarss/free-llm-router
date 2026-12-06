@@ -2,11 +2,14 @@
 
 import sys
 
+from dotenv import load_dotenv
+
 from .probe import probe_all
 from .router import chat
 
 
 def main(argv=None):
+    load_dotenv()
     argv = list(sys.argv[1:] if argv is None else argv)
 
     if argv and argv[0] == "probe":

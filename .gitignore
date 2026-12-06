@@ -10,3 +10,4 @@ build/
 
 # node
 node_modules/
+build-test/

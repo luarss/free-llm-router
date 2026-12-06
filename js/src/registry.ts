@@ -10,6 +10,14 @@ export interface Provider {
   base_url: string;
   key_env: string;
   models: string[];
+  key_env_aliases?: string[];
+  base_url_env?: string;
+  opt_in?: boolean;
+  paid?: boolean;
 }
 
 export const PROVIDERS: Provider[] = registry.providers as Provider[];
+
+export function findEntry(name: string): Provider | undefined {
+  return PROVIDERS.find((entry) => entry.name === name);
+}

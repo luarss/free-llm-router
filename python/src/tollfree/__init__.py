@@ -2,8 +2,28 @@
 model + provider failover. See https://github.com/luarss/free-llm-router."""
 
 from ._registry import PROVIDERS
+from .chain import ChainProvider, build_chain, default_chain, resolve_provider
 from .probe import probe, probe_all
-from .router import AllProvidersFailed, chat
+from .retry import rate_limit_wait
+from .router import AllProvidersFailed, JsonResult, chat, chat_json
+from .client import ChatResult, ProviderError, build_client, complete
 
-__all__ = ["chat", "probe", "probe_all", "PROVIDERS", "AllProvidersFailed"]
-__version__ = "0.1.0"
+__all__ = [
+    "chat",
+    "chat_json",
+    "complete",
+    "build_client",
+    "build_chain",
+    "default_chain",
+    "resolve_provider",
+    "rate_limit_wait",
+    "probe",
+    "probe_all",
+    "PROVIDERS",
+    "AllProvidersFailed",
+    "ChainProvider",
+    "ChatResult",
+    "JsonResult",
+    "ProviderError",
+]
+__version__ = "0.2.0"

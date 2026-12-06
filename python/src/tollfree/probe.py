@@ -10,12 +10,9 @@ For each provider that has a key in .env, this:
 
 import os
 
-import requests
-from dotenv import load_dotenv
+import openai
 
 from ._registry import PROVIDERS
-
-load_dotenv()
 
 # Header names providers use to advertise limits/quota. We match loosely.
 _LIMIT_HINTS = ("ratelimit", "rate-limit", "retry-after", "x-request", "quota")
@@ -40,44 +37,37 @@ def probe(provider):
         print(f"— {name:12s} SKIP  (no {provider['key_env']} in .env)")
         return
 
+    client = openai.OpenAI(api_key=key, base_url=provider["base_url"], timeout=_TIMEOUT, max_retries=0)
     try:
-        r = requests.get(
-            f"{provider['base_url']}/models",
-            headers={"Authorization": f"Bearer {key}"},
-            timeout=_TIMEOUT,
-        )
-    except requests.RequestException as e:
+        r = client.models.with_raw_response.list()
+    except openai.APIStatusError as e:
+        if e.status_code in (401, 403):
+            print(f"✘ {name:12s} AUTH  HTTP {e.status_code} — bad/expired key")
+        else:
+            print(f"⚠ {name:12s} HTTP {e.status_code} — {e.response.text[:80]}")
+        return
+    except openai.APIConnectionError as e:
         print(f"✘ {name:12s} NET   ({e})")
         return
 
-    if r.status_code == 200:
-        try:
-            models = r.json().get("data", [])
-            n = len(models)
-        except ValueError:
-            n = "?"
-        print(f"✔ {name:12s} OK    key valid, {n} models visible")
-    elif r.status_code in (401, 403):
-        print(f"✘ {name:12s} AUTH  HTTP {r.status_code} — bad/expired key")
-    else:
-        print(f"⚠ {name:12s} HTTP {r.status_code} — {r.text[:80]}")
+    try:
+        n = len(r.parse().data)
+    except (ValueError, AttributeError, TypeError):
+        n = "?"
+    print(f"✔ {name:12s} OK    key valid, {n} models visible")
 
     for hk, hv in _limit_headers(r.headers).items():
         print(f"      · {hk}: {hv}")
 
     # OpenRouter exposes exact limit/usage/credit for free.
-    if name == "openrouter" and r.status_code == 200:
+    if name == "openrouter":
         try:
-            kr = requests.get(
-                "https://openrouter.ai/api/v1/key",
-                headers={"Authorization": f"Bearer {key}"},
-                timeout=_TIMEOUT,
-            ).json().get("data", {})
+            kr = client.get("/key", cast_to=object).get("data", {})
             print(
                 f"      · usage=${kr.get('usage')} limit=${kr.get('limit')} "
                 f"free_tier={kr.get('is_free_tier')}"
             )
-        except requests.RequestException:
+        except (openai.OpenAIError, AttributeError):
             pass
 
 

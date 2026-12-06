@@ -1,0 +1,39 @@
+name: npm-dist
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "js/**"
+      - "providers.json"
+      - "scripts/build-npm-dist.sh"
+      - ".github/workflows/npm-dist.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: npm-dist-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build npm dist branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 20
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Build and push dist branch
+        run: scripts/build-npm-dist.sh "${{ github.ref_name == 'main' && 'npm-dist' || 'npm-dist-preview' }}"
