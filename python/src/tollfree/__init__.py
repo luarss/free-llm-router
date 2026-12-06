@@ -1,5 +1,5 @@
 """tollfree — one chat() call over free-tier LLM providers, with automatic
-model + provider failover. See https://github.com/luarss/free-llm-router."""
+model + provider failover. See https://github.com/luarss/tollfree."""
 
 from ._registry import PROVIDERS
 from .chain import ChainProvider, build_chain, default_chain, resolve_provider

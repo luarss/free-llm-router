@@ -7,7 +7,7 @@ name: publish
 # PyPI setup (one-time, at https://pypi.org/manage/account/publishing/):
 #   Project name:    tollfree
 #   Owner:           luarss
-#   Repository:      free-llm-router
+#   Repository:      tollfree
 #   Workflow name:   publish.yml
 #   Environment:     pypi
 

@@ -25,8 +25,8 @@ dependencies = [
 test = ["pytest>=8.0"]
 
 [project.urls]
-Homepage = "https://github.com/luarss/free-llm-router"
-Source = "https://github.com/luarss/free-llm-router"
+Homepage = "https://github.com/luarss/tollfree"
+Source = "https://github.com/luarss/tollfree"
 
 [project.scripts]
 tollfree = "tollfree.cli:main"
