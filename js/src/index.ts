@@ -19,13 +19,13 @@
 
 import { ChainProvider, defaultChain } from "./chain";
 import { RATE_LIMIT_MAX_WAIT_MS, rateLimitWaitMs } from "./retry";
-import { ChatResult, FetchLike, Message, ProviderError, complete } from "./transport";
+import { ChatResult, Message, ProviderError, complete } from "./client";
 
 export { PROVIDERS, Provider } from "./registry";
 export { probe, probeAll } from "./probe";
 export { ChainProvider, ChainSpec, Env, buildChain, defaultChain, resolveProvider } from "./chain";
 export { rateLimitWaitMs, RATE_LIMIT_BASE_WAIT_MS, RATE_LIMIT_MAX_WAIT_MS } from "./retry";
-export { ChatResult, ContentPart, FetchLike, Message, ProviderError, Usage, complete } from "./transport";
+export { ChatClient, ChatResult, ContentPart, FetchLike, Message, ProviderError, Usage, buildClient, complete } from "./client";
 
 export interface ChatMeta {
   provider: string;
@@ -39,7 +39,8 @@ export interface RetryOptions {
   rateLimitCapMs?: number;
   wait?: (ms: number) => Promise<void>;
   log?: (message: string) => void;
-  fetch?: FetchLike;
+  beforeAttempt?: (provider: string, model: string) => boolean | void;
+  afterAttempt?: (provider: string, model: string, error: Error | null) => void;
 }
 
 export interface ChatOptions extends RetryOptions {
@@ -104,7 +105,8 @@ interface Settings<T> {
   rateLimitRetries: number;
   rateLimitCapMs: number;
   wait: (ms: number) => Promise<void>;
-  fetch?: FetchLike;
+  beforeAttempt?: (provider: string, model: string) => boolean | void;
+  afterAttempt?: (provider: string, model: string, error: Error | null) => void;
   accept: (result: ChatResult) => T;
   onSuccess: (result: ChatResult) => void;
   onExhausted: (failure: Failure) => void;
@@ -129,7 +131,8 @@ function baseSettings(options: RetryOptions): Omit<Settings<unknown>, "accept" |
     rateLimitRetries: Math.max(0, options.rateLimitRetries ?? 0),
     rateLimitCapMs: options.rateLimitCapMs ?? RATE_LIMIT_MAX_WAIT_MS,
     wait: options.wait ?? sleep,
-    fetch: options.fetch,
+    beforeAttempt: options.beforeAttempt,
+    afterAttempt: options.afterAttempt,
   };
 }
 
@@ -155,8 +158,19 @@ async function attemptOnce<T>(
   params: Record<string, unknown>,
   settings: Settings<T>,
 ): Promise<Outcome<T>> {
-  const result = await complete(provider, model, messages, params, settings.fetch);
+  let result: ChatResult;
+  try {
+    result = await complete(provider, model, messages, params);
+  } catch (error) {
+    settings.afterAttempt?.(provider.name, model, error as Error);
+    throw error;
+  }
+  settings.afterAttempt?.(provider.name, model, null);
   return { result, value: settings.accept(result) };
+}
+
+function attemptAllowed<T>(provider: ChainProvider, model: string, settings: Settings<T>): boolean {
+  return settings.beforeAttempt?.(provider.name, model) !== false;
 }
 
 async function runModel<T>(
@@ -170,6 +184,7 @@ async function runModel<T>(
   let rateLimitWaits = 0;
   let attempt = 1;
   while (attempt <= settings.attempts) {
+    if (!attemptAllowed(provider, model, settings)) throw new SkipProvider(`${provider.name} skipped by beforeAttempt`);
     try {
       return await attemptOnce(provider, model, messages, params, settings);
     } catch (error) {
@@ -252,7 +267,8 @@ const KNOWN_KEYS = new Set([
   "rateLimitCapMs",
   "wait",
   "log",
-  "fetch",
+  "beforeAttempt",
+  "afterAttempt",
 ]);
 
 function extraParams(options: ChatOptions): Record<string, unknown> {
@@ -278,18 +294,18 @@ function chatSettings(options: ChatOptions): Settings<string> {
   const log = chatLogger(options);
   return {
     ...baseSettings(options),
-    accept: (result) => result.text,
+    accept: (result) => result.text ?? "",
     onSuccess: (result) => log(`[ok] ${result.provider} / ${result.model}`),
     onExhausted: (failure) => log(`[next] ${failure.provider} / ${failure.model}: ${failure.reason}`),
   };
 }
 
-export async function chat(prompt: string, options?: Omit<ChatOptions, "prompt">): Promise<string>;
+export async function chat(prompt: string, options?: ChatOptions): Promise<string>;
 export async function chat(options: ChatOptions & { returnResult: true }): Promise<ChatResult>;
 export async function chat(options: ChatOptions): Promise<string | { text: string; meta: ChatMeta } | ChatResult>;
 export async function chat(
   promptOrOptions: string | ChatOptions,
-  maybeOptions?: Omit<ChatOptions, "prompt">,
+  maybeOptions?: ChatOptions,
 ): Promise<string | { text: string; meta: ChatMeta } | ChatResult> {
   const options: ChatOptions =
     typeof promptOrOptions === "string" ? { prompt: promptOrOptions, ...maybeOptions } : promptOrOptions;

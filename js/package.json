@@ -37,7 +37,8 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "dotenv": "^16.4.5"
+    "dotenv": "^16.4.5",
+    "openai": "^6.39.1"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",

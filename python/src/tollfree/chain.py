@@ -1,10 +1,12 @@
 import os
-from dataclasses import dataclass, field
-from typing import Mapping, Optional, Tuple
+from dataclasses import dataclass, field, replace
+from typing import Any, Mapping, Optional, Tuple
 
 from ._registry import PROVIDERS, find_entry
+from .client import build_client
 
 DEFAULT_TIMEOUT_SECONDS = 60.0
+DEFAULT_MAX_RETRIES = 0
 
 
 @dataclass(frozen=True)
@@ -18,6 +20,9 @@ class ChainProvider:
     timeout: float = DEFAULT_TIMEOUT_SECONDS
     extra_body: Mapping[str, object] = field(default_factory=dict)
     stream: bool = False
+    max_retries: int = DEFAULT_MAX_RETRIES
+    http_client: Any = field(default=None, compare=False, repr=False)
+    client: Any = field(default=None, compare=False, repr=False)
 
     @property
     def model(self):
@@ -70,7 +75,7 @@ def resolve_provider(spec, env=None):
     models = _spec_models(options, entry)
     if not models:
         raise ValueError(f"provider {options['name']!r} needs at least one model")
-    return ChainProvider(
+    provider = ChainProvider(
         name=options["name"],
         base_url=_spec_base_url(options, entry, env),
         models=models,
@@ -80,7 +85,17 @@ def resolve_provider(spec, env=None):
         timeout=float(options.get("timeout") or DEFAULT_TIMEOUT_SECONDS),
         extra_body=dict(options.get("extra_body") or {}),
         stream=bool(options.get("stream", False)),
+        max_retries=int(options.get("max_retries", DEFAULT_MAX_RETRIES)),
+        http_client=options.get("http_client"),
+        client=options.get("client"),
     )
+    return _with_client(provider)
+
+
+def _with_client(provider):
+    if provider.client is not None or not provider.api_key:
+        return provider
+    return replace(provider, client=build_client(provider))
 
 
 def build_chain(specs, env=None):

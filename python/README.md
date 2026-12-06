@@ -57,8 +57,8 @@ chain = build_chain([
 ])
 
 result = chat("hi", providers=chain, return_result=True, attempts=3)
-# result.text, result.provider, result.model, result.finish_reason,
-# result.usage, result.reasoning_content, result.errors
+# result.response is the openai SDK ChatCompletion; also result.text, result.provider,
+# result.model, result.finish_reason, result.usage, result.reasoning_content, result.errors
 
 verdict = chat_json(chain, system="Reply in JSON.", user="...", parse=my_parser, max_tokens=4096)
 # verdict.value is None when every provider failed; verdict.errors explains why
@@ -70,10 +70,15 @@ verdict = chat_json(chain, system="Reply in JSON.", user="...", parse=my_parser,
   capped at `rate_limit_cap`=65s) and retry without spending an attempt. `chat_json` defaults to 4.
 - `chat_json` sends `temperature=0` and JSON mode, treats `finish_reason=length` as a failure and
   never raises.
-- `transport` (a `requests.post`-compatible callable) and `sleep` are injectable for tests.
+- Requests go through the official `openai` SDK. Each chain entry owns an `OpenAI` client;
+  `max_retries` (default 0) sets the SDK's own retries, and `http_client` or a ready-made
+  `client` can be passed per entry (handy for tests).
+- Extra keyword arguments pass straight to `chat.completions.create`.
+- `stream=True` (per call, or on a chain entry) returns the SDK stream as `result.response`.
+- `before_attempt(provider, model)` can return `False` to skip a provider (e.g. a quota ledger);
+  `after_attempt(provider, model, error)` sees every outcome. `sleep` is injectable for tests.
 - `complete(provider, model, messages)` makes one request and raises `ProviderError`
-  (`status_code`, `headers`, `body`, `transient`) so you can keep your own routing.
-- `stream=True` on a chain entry reads the response as server-sent events.
+  (`status_code`, `headers`, `transient`) so you can keep your own routing.
 
 Keys are read from the environment; `.env` is only loaded by the `tollfree` CLI.
 

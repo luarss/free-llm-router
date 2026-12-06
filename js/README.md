@@ -4,7 +4,7 @@ One `chat()` call over free-tier LLM providers, with automatic failover:
 **rotate a provider's models first, then fall over to the next provider.**
 
 Keys are read from the environment. Missing keys are skipped automatically — you
-only need one to start. Requires Node 18+ (uses the built-in `fetch`).
+only need one to start. Requires Node 18+. Requests go through the official `openai` SDK.
 
 ## Install
 
@@ -66,8 +66,13 @@ const verdict = await callJson(chain, { system: "Reply in JSON.", user: "...", p
   capped at `rateLimitCapMs`) without spending an attempt. `callJson` defaults to 4.
 - `callJson` sends `temperature: 0` and JSON mode, treats `finish_reason=length` as a failure and
   never throws.
-- `fetch`, `wait` and `log` are injectable for tests; `complete()` makes a single request and throws
-  `ProviderError` (`status`, `headers`, `body`, `transient`).
+- Each chain entry owns an `OpenAI` client. `maxRetries` (default 0) sets the SDK's own retries;
+  `fetch` or a ready-made `client` can be passed per entry (handy for tests).
+- Extra options pass straight to `chat.completions.create`; `result.response` is the SDK response.
+- `stream: true` (per call, or on a chain entry) returns the SDK stream as `result.response`.
+- `beforeAttempt(provider, model)` can return `false` to skip a provider (e.g. a quota ledger);
+  `afterAttempt(provider, model, error)` sees every outcome. `wait` and `log` are injectable.
+- `complete()` makes a single request and throws `ProviderError` (`status`, `headers`, `transient`).
 
 `.env` is only loaded by the `tollfree` CLI.
 

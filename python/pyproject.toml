@@ -17,7 +17,7 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "requests>=2.31",
+    "openai>=1.40",
     "python-dotenv>=1.0",
 ]
 

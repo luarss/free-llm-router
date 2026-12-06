@@ -26,7 +26,7 @@ from typing import Callable, List, Optional
 
 from .chain import default_chain
 from .retry import RATE_LIMIT_CAP_SECONDS, rate_limit_wait
-from .transport import ChatResult, ProviderError, complete
+from .client import ChatResult, ProviderError, complete
 
 DEFAULT_BACKOFF_SECONDS = 0.5
 DEFAULT_JSON_RATE_LIMIT_RETRIES = 4
@@ -79,8 +79,8 @@ class _Settings:
     rate_limit_retries: int = 0
     rate_limit_cap: float = RATE_LIMIT_CAP_SECONDS
     sleep: Callable[[float], None] = time.sleep
-    transport: Optional[Callable] = None
     before_attempt: Optional[Callable[[str, str], bool]] = None
+    after_attempt: Optional[Callable[[str, str, Optional[Exception]], None]] = None
     on_success: Callable[[ChatResult], None] = _silent
     on_exhausted: Callable[[_Failure], None] = _silent
 
@@ -97,6 +97,21 @@ def _attempt_allowed(provider, model, settings):
     return settings.before_attempt(provider.name, model) is not False
 
 
+def _notify_after(provider, model, settings, error):
+    if settings.after_attempt is not None:
+        settings.after_attempt(provider.name, model, error)
+
+
+def _attempt(provider, model, messages, params, settings):
+    try:
+        result = complete(provider, model, messages, **params)
+    except ProviderError as error:
+        _notify_after(provider, model, settings, error)
+        raise
+    _notify_after(provider, model, settings, None)
+    return result
+
+
 def _run_model(provider, model, messages, params, settings, accept, failures):
     rate_limit_waits = 0
     attempt = 1
@@ -104,7 +119,7 @@ def _run_model(provider, model, messages, params, settings, accept, failures):
         if not _attempt_allowed(provider, model, settings):
             raise _SkipProvider()
         try:
-            result = complete(provider, model, messages, transport=settings.transport, **params)
+            result = _attempt(provider, model, messages, params, settings)
             return result, accept(result)
         except ProviderError as error:
             failed_model = "*" if error.is_auth_failure else model
@@ -196,8 +211,8 @@ def chat(
     rate_limit_cap=RATE_LIMIT_CAP_SECONDS,
     sleep=time.sleep,
     log=None,
-    transport=None,
     before_attempt=None,
+    after_attempt=None,
     **params,
 ):
     messages = _as_messages(prompt, messages)
@@ -209,8 +224,8 @@ def chat(
         rate_limit_retries=max(0, rate_limit_retries),
         rate_limit_cap=rate_limit_cap,
         sleep=sleep,
-        transport=transport,
         before_attempt=before_attempt,
+        after_attempt=after_attempt,
     )
     outcome, failures = _run_chain(chain, messages, params, settings, lambda result: result.text)
     errors = _chain_errors(failures)
@@ -270,8 +285,8 @@ def chat_json(
     rate_limit_cap=RATE_LIMIT_CAP_SECONDS,
     sleep=time.sleep,
     log=_stdout_write,
-    transport=None,
     before_attempt=None,
+    after_attempt=None,
     **params,
 ):
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
@@ -283,8 +298,8 @@ def chat_json(
         rate_limit_retries=max(0, rate_limit_retries),
         rate_limit_cap=rate_limit_cap,
         sleep=sleep,
-        transport=transport,
         before_attempt=before_attempt,
+        after_attempt=after_attempt,
     )
     outcome, failures = _run_chain(providers, messages, request_params, settings, _json_acceptor(parse))
     errors = [f"{failure.provider}: {failure.reason}" for failure in failures]

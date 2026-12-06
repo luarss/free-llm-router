@@ -1,8 +1,10 @@
+import { ChatClient, FetchLike, buildClient } from "./client";
 import { PROVIDERS, Provider, findEntry } from "./registry";
 
 export type Env = Record<string, string | undefined>;
 
 export const DEFAULT_TIMEOUT_MS = 60_000;
+export const DEFAULT_MAX_RETRIES = 0;
 
 export interface ChainSpec {
   name: string;
@@ -14,6 +16,10 @@ export interface ChainSpec {
   headers?: Record<string, string>;
   timeoutMs?: number;
   extraBody?: Record<string, unknown>;
+  stream?: boolean;
+  maxRetries?: number;
+  fetch?: FetchLike;
+  client?: ChatClient;
 }
 
 export interface ChainProvider {
@@ -26,6 +32,9 @@ export interface ChainProvider {
   headers: Record<string, string>;
   timeoutMs: number;
   extraBody: Record<string, unknown>;
+  stream: boolean;
+  maxRetries: number;
+  client?: ChatClient;
 }
 
 function envValue(env: Env, name: string | undefined): string | undefined {
@@ -58,7 +67,7 @@ export function resolveProvider(spec: string | ChainSpec, env: Env = process.env
   const entry = findEntry(options.name);
   const models = specModels(options, entry);
   if (models.length === 0) throw new Error(`provider "${options.name}" needs at least one model`);
-  return {
+  const provider: ChainProvider = {
     name: options.name,
     baseUrl: specBaseUrl(options, entry, env),
     model: models[0],
@@ -67,7 +76,15 @@ export function resolveProvider(spec: string | ChainSpec, env: Env = process.env
     headers: { ...(options.headers ?? {}) },
     timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     extraBody: { ...(options.extraBody ?? {}) },
+    stream: options.stream ?? false,
+    maxRetries: options.maxRetries ?? DEFAULT_MAX_RETRIES,
   };
+  return { ...provider, client: options.client ?? clientFor(provider, options.fetch) };
+}
+
+function clientFor(provider: ChainProvider, fetchImpl: FetchLike | undefined): ChatClient | undefined {
+  if (!provider.apiKey) return undefined;
+  return buildClient({ ...provider, fetch: fetchImpl });
 }
 
 export function buildChain(specs: Array<string | ChainSpec>, env: Env = process.env): ChainProvider[] {

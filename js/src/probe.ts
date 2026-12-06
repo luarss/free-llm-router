@@ -7,6 +7,8 @@
  *   - prints any rate-limit headers the provider returns
  *   - for OpenRouter, also GET /key for credit/limit/usage
  */
+import OpenAI from "openai";
+
 import { PROVIDERS, Provider } from "./registry";
 
 // Header names providers use to advertise limits/quota. Matched loosely.
@@ -35,46 +37,25 @@ export async function probe(provider: Provider): Promise<void> {
     return;
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  let r: Response;
+  const client = new OpenAI({ apiKey: key, baseURL: provider.base_url, timeout: TIMEOUT_MS, maxRetries: 0 });
+  let headers: Headers;
   try {
-    r = await fetch(`${provider.base_url}/models`, {
-      headers: { Authorization: `Bearer ${key}` },
-      signal: controller.signal,
-    });
+    const { data, response } = await client.models.list().withResponse();
+    headers = response.headers;
+    console.log(`✔ ${pad(name)} OK    key valid, ${data.data.length} models visible`);
   } catch (e) {
-    console.log(`✘ ${pad(name)} NET   (${e instanceof Error ? e.message : String(e)})`);
+    reportProbeFailure(name, e);
     return;
-  } finally {
-    clearTimeout(timer);
   }
 
-  if (r.status === 200) {
-    let n: number | string = "?";
-    try {
-      const body = (await r.clone().json()) as { data?: unknown[] };
-      n = body.data?.length ?? "?";
-    } catch {
-      n = "?";
-    }
-    console.log(`✔ ${pad(name)} OK    key valid, ${n} models visible`);
-  } else if (r.status === 401 || r.status === 403) {
-    console.log(`✘ ${pad(name)} AUTH  HTTP ${r.status} — bad/expired key`);
-  } else {
-    console.log(`⚠ ${pad(name)} HTTP ${r.status} — ${(await r.text()).slice(0, 80)}`);
-  }
-
-  for (const [hk, hv] of limitHeaders(r.headers)) {
+  for (const [hk, hv] of limitHeaders(headers)) {
     console.log(`      · ${hk}: ${hv}`);
   }
 
   // OpenRouter exposes exact limit/usage/credit for free.
-  if (name === "openrouter" && r.status === 200) {
+  if (name === "openrouter") {
     try {
-      const kr = (await fetch("https://openrouter.ai/api/v1/key", {
-        headers: { Authorization: `Bearer ${key}` },
-      }).then((x) => x.json())) as { data?: Record<string, unknown> };
+      const kr = (await client.get("/key")) as { data?: Record<string, unknown> };
       const d = kr.data ?? {};
       console.log(
         `      · usage=$${d.usage} limit=$${d.limit} free_tier=${d.is_free_tier}`,
@@ -82,6 +63,16 @@ export async function probe(provider: Provider): Promise<void> {
     } catch {
       // ignore
     }
+  }
+}
+
+function reportProbeFailure(name: string, error: unknown): void {
+  if (error instanceof OpenAI.APIError && (error.status === 401 || error.status === 403)) {
+    console.log(`✘ ${pad(name)} AUTH  HTTP ${error.status} — bad/expired key`);
+  } else if (error instanceof OpenAI.APIError && error.status !== undefined) {
+    console.log(`⚠ ${pad(name)} HTTP ${error.status} — ${error.message.slice(0, 80)}`);
+  } else {
+    console.log(`✘ ${pad(name)} NET   (${error instanceof Error ? error.message : String(error)})`);
   }
 }
 
