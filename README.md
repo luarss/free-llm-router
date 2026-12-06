@@ -4,11 +4,9 @@ One `chat()` call over free-tier LLM providers, with model-then-provider failove
 
 ## Install
 
-Not published to PyPI/npm yet; pin a commit:
-
 ```bash
-uv add "tollfree @ git+https://github.com/luarss/tollfree@<sha>#subdirectory=python"
-npm install "github:luarss/tollfree#<npm-dist sha>"
+pip install tollfree                                        # or: uv add tollfree
+npm install "github:luarss/tollfree#<npm-dist commit>"     # not on npm yet
 ```
 
 ## Use

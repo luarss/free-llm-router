@@ -15,3 +15,4 @@ provider config, and failover.
 - [ ] Publish to npm: `cd js && npm publish` (needs `npm login` / npm token)
 - [ ] Tag a release (e.g. `v0.1.0`) once both are live
 - [ ] (optional) CI: run `scripts/sync-providers.sh` and fail if copies drift
+- [ ] add the pypi library to my llm-apps.
