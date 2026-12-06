@@ -1,0 +1,67 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.DEFAULT_MAX_RETRIES = exports.DEFAULT_TIMEOUT_MS = void 0;
+exports.resolveProvider = resolveProvider;
+exports.buildChain = buildChain;
+exports.defaultChain = defaultChain;
+const client_1 = require("./client");
+const registry_1 = require("./registry");
+exports.DEFAULT_TIMEOUT_MS = 60000;
+exports.DEFAULT_MAX_RETRIES = 0;
+function envValue(env, name) {
+    if (!name)
+        return undefined;
+    return env[name] || undefined;
+}
+function specModels(spec, entry) {
+    if (spec.models?.length)
+        return [...spec.models];
+    if (spec.model)
+        return [spec.model];
+    return [...(entry?.models ?? [])];
+}
+function specKey(spec, entry, env) {
+    if (spec.apiKey)
+        return { apiKey: spec.apiKey, keyEnv: spec.keyEnv ?? "" };
+    const keyEnv = spec.keyEnv ?? entry?.key_env ?? "";
+    const candidates = [keyEnv, ...(entry?.key_env_aliases ?? [])];
+    const apiKey = candidates.map((name) => envValue(env, name)).find((value) => value !== undefined);
+    return { apiKey, keyEnv };
+}
+function specBaseUrl(spec, entry, env) {
+    const baseUrl = spec.baseUrl || envValue(env, entry?.base_url_env) || entry?.base_url;
+    if (!baseUrl)
+        throw new Error(`unknown provider "${spec.name}": pass baseUrl`);
+    return baseUrl.replace(/\/+$/, "");
+}
+function resolveProvider(spec, env = process.env) {
+    const options = typeof spec === "string" ? { name: spec } : spec;
+    const entry = (0, registry_1.findEntry)(options.name);
+    const models = specModels(options, entry);
+    if (models.length === 0)
+        throw new Error(`provider "${options.name}" needs at least one model`);
+    const provider = {
+        name: options.name,
+        baseUrl: specBaseUrl(options, entry, env),
+        model: models[0],
+        models,
+        ...specKey(options, entry, env),
+        headers: { ...(options.headers ?? {}) },
+        timeoutMs: options.timeoutMs ?? exports.DEFAULT_TIMEOUT_MS,
+        extraBody: { ...(options.extraBody ?? {}) },
+        stream: options.stream ?? false,
+        maxRetries: options.maxRetries ?? exports.DEFAULT_MAX_RETRIES,
+    };
+    return { ...provider, client: options.client ?? clientFor(provider, options.fetch) };
+}
+function clientFor(provider, fetchImpl) {
+    if (!provider.apiKey)
+        return undefined;
+    return (0, client_1.buildClient)({ ...provider, fetch: fetchImpl });
+}
+function buildChain(specs, env = process.env) {
+    return specs.map((spec) => resolveProvider(spec, env)).filter((provider) => provider.apiKey);
+}
+function defaultChain(env = process.env) {
+    return registry_1.PROVIDERS.filter((entry) => !entry.opt_in).map((entry) => resolveProvider(entry.name, env));
+}
