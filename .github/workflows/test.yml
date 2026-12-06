@@ -29,3 +29,41 @@ jobs:
         # uv run creates a managed venv, installs the project + test extra, and
         # runs pytest against the Python provisioned by setup-uv.
         run: uv run --extra test pytest
+
+  js:
+    name: js (node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install dependencies
+        working-directory: js
+        run: npm ci
+
+      - name: Build
+        working-directory: js
+        run: npm run build
+
+      - name: Run tests
+        working-directory: js
+        run: npm test
+
+  registry-sync:
+    name: providers.json in sync
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check package copies match the root registry
+        run: scripts/sync-providers.sh --check

@@ -3,7 +3,7 @@
 One `chat()` call over free-tier LLM providers, with automatic failover:
 **rotate a provider's models first, then fall over to the next provider.**
 
-Keys are read straight from `.env`. Missing keys are skipped automatically — you
+Keys are read from the environment. Missing keys are skipped automatically — you
 only need one to start. Requires Node 18+ (uses the built-in `fetch`).
 
 ## Install
@@ -41,6 +41,35 @@ for provider of PROVIDERS:          // priority order (providers.json)
     429/404/5xx/timeout -> next model, then next provider
 throw AllProvidersFailed            // only when everything is exhausted
 ```
+
+## Custom chains, retries and JSON
+
+```ts
+import { buildChain, callJson, chat } from "tollfree";
+
+const chain = buildChain([
+  { name: "deepseek", model: "deepseek-v4-flash", timeoutMs: 120_000 },
+  { name: "openrouter", model: "google/gemma-4-31b-it:free", headers: { "X-Title": "my-app" } },
+]);
+
+const result = await chat({ prompt: "hi", providers: chain, returnResult: true, attempts: 3 });
+// result.text, provider, model, finishReason, usage, reasoningContent, errors
+
+const verdict = await callJson(chain, { system: "Reply in JSON.", user: "...", parse, params: { max_tokens: 4096 } });
+// verdict.value is null when every provider failed; verdict.errors explains why
+```
+
+- Opt-in catalog entries (`deepseek`, `mimo`, `nvidia`, `ollama`, `kilocode`) are only used when named.
+- `attempts` / `backoffMs`: tries per model, waiting `backoffMs * attempt` between them. Transient
+  failures (network, 408/409/429/5xx, malformed 200) are retried; other 4xx move on.
+- `rateLimitRetries`: on HTTP 429, wait `Retry-After` / `x-ratelimit-reset` (else 15s doubling,
+  capped at `rateLimitCapMs`) without spending an attempt. `callJson` defaults to 4.
+- `callJson` sends `temperature: 0` and JSON mode, treats `finish_reason=length` as a failure and
+  never throws.
+- `fetch`, `wait` and `log` are injectable for tests; `complete()` makes a single request and throws
+  `ProviderError` (`status`, `headers`, `body`, `transient`).
+
+`.env` is only loaded by the `tollfree` CLI.
 
 ## Configuration
 

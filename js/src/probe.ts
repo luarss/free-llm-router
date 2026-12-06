@@ -7,8 +7,6 @@
  *   - prints any rate-limit headers the provider returns
  *   - for OpenRouter, also GET /key for credit/limit/usage
  */
-import "dotenv/config";
-
 import { PROVIDERS, Provider } from "./registry";
 
 // Header names providers use to advertise limits/quota. Matched loosely.
