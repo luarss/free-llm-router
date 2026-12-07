@@ -96,6 +96,9 @@
       "name": "sealion",
       "base_url": "https://api.sea-lion.ai/v1",
       "key_env": "SEA_LION_API_KEY",
+      "key_env_aliases": [
+        "SEALION_API_KEY"
+      ],
       "models": [
         "aisingapore/Qwen-SEA-LION-v4.5-27B-IT",
         "aisingapore/Llama-SEA-LION-v3.5-70B-R"

@@ -1,0 +1,77 @@
+name: model-check
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: model-check
+  cancel-in-progress: false
+
+env:
+  PRUNE_BRANCH: chore/prune-dead-models
+
+jobs:
+  check:
+    name: check configured models
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare registry with each provider's /models list
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          RUNCRATE_API_KEY: ${{ secrets.RUNCRATE_API_KEY }}
+          REQUESTY_API_KEY: ${{ secrets.REQUESTY_API_KEY }}
+          AIHUBMIX_API_KEY: ${{ secrets.AIHUBMIX_API_KEY }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+          MEGANOVA_API_KEY: ${{ secrets.MEGANOVA_API_KEY }}
+          SEA_LION_API_KEY: ${{ secrets.SEA_LION_API_KEY }}
+          SEALION_API_KEY: ${{ secrets.SEALION_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_AI_BASE_URL: ${{ secrets.CLOUDFLARE_AI_BASE_URL }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          MIMO_API_KEY: ${{ secrets.MIMO_API_KEY }}
+          MIMO_BASE_URL: ${{ secrets.MIMO_BASE_URL }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+          KILOCODE_API_KEY: ${{ secrets.KILOCODE_API_KEY }}
+        run: |
+          python3 scripts/check_models.py --fix --report "$RUNNER_TEMP/model-report.md"
+          cat "$RUNNER_TEMP/model-report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sync package copies
+        run: scripts/sync-providers.sh
+
+      - name: Open or update a draft PR when models were removed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then
+            echo "No configured model disappeared."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$PRUNE_BRANCH"
+          git commit -am "fix(providers): drop models no longer listed by their providers"
+          git push --force origin "$PRUNE_BRANCH"
+          existing=$(gh pr list --head "$PRUNE_BRANCH" --state open --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --body-file "$RUNNER_TEMP/model-report.md"
+          else
+            gh pr create --draft --base main --head "$PRUNE_BRANCH" \
+              --title "fix(providers): drop models no longer listed by their providers" \
+              --body-file "$RUNNER_TEMP/model-report.md"
+          fi
