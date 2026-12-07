@@ -2,6 +2,8 @@
 
 One `chat()` call over free-tier LLM providers, with model-then-provider failover. Python and TypeScript, built on the official `openai` SDK.
 
+LiteLLM routes between any providers; tollfree keeps you on free tiers, and its provider list is maintained so it stays that way.
+
 ## Install
 
 ```bash
