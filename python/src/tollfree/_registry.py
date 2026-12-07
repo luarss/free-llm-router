@@ -1,7 +1,7 @@
 """Load the canonical provider registry bundled with the package.
 
-The registry lives in providers.json (kept in sync from the repo root by
-scripts/sync-providers). Loading it here keeps a single source of truth.
+The registry is copied from the repo root's providers.json by the hatch build
+hook (hatch_build.py), so the root file stays the single source of truth.
 """
 
 import json

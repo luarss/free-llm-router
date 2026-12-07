@@ -14,5 +14,4 @@ provider config, and failover.
 - [ ] Reserve/publish to PyPI: `cd python && uv publish` (needs PyPI API token)
 - [ ] Publish to npm: `cd js && npm publish` (needs `npm login` / npm token)
 - [ ] Tag a release (e.g. `v0.1.0`) once both are live
-- [ ] (optional) CI: run `scripts/sync-providers.sh` and fail if copies drift
 - [ ] add the pypi library to my llm-apps.
