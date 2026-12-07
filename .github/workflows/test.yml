@@ -58,13 +58,3 @@ jobs:
       - name: Run tests
         working-directory: js
         run: npm test
-
-  registry-sync:
-    name: providers.json in sync
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Check package copies match the root registry
-        run: scripts/sync-providers.sh --check

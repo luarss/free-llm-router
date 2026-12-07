@@ -31,14 +31,19 @@ Source = "https://github.com/luarss/tollfree"
 [project.scripts]
 tollfree = "tollfree.cli:main"
 
+[tool.hatch.build]
+artifacts = ["src/tollfree/providers.json"]
+
+[tool.hatch.build.hooks.custom]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/tollfree"]
 
-[tool.hatch.build.targets.wheel.force-include]
-"src/tollfree/providers.json" = "tollfree/providers.json"
-
 [tool.hatch.build.targets.sdist]
-include = ["src/tollfree", "README.md"]
+include = ["src/tollfree", "README.md", "hatch_build.py"]
+
+[tool.uv]
+cache-keys = [{ file = "pyproject.toml" }, { file = "hatch_build.py" }, { file = "../providers.json" }]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -51,9 +51,6 @@ jobs:
           python3 scripts/check_models.py --fix --report "$RUNNER_TEMP/model-report.md"
           cat "$RUNNER_TEMP/model-report.md" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Sync package copies
-        run: scripts/sync-providers.sh
-
       - name: Open or update a draft PR when models were removed
         env:
           GH_TOKEN: ${{ github.token }}

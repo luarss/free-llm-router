@@ -11,3 +11,7 @@ build/
 # node
 node_modules/
 build-test/
+
+# generated from the root providers.json at build time
+js/src/providers.json
+python/src/tollfree/providers.json

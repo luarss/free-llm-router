@@ -31,8 +31,11 @@
     "node": ">=18"
   },
   "scripts": {
+    "sync-registry": "cp ../providers.json src/providers.json",
+    "prebuild": "npm run sync-registry",
     "build": "tsc",
-    "test": "rm -rf build-test && tsc -p tsconfig.test.json && node --test build-test/test/*.test.js",
+    "pretest": "npm run sync-registry",
+    "test":"rm -rf build-test && tsc -p tsconfig.test.json && node --test build-test/test/*.test.js",
     "prepare": "npm run build",
     "prepublishOnly": "npm run build"
   },
