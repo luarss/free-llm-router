@@ -50,6 +50,58 @@
       ]
     },
     {
+      "name": "requesty",
+      "base_url": "https://router.requesty.ai/v1",
+      "key_env": "REQUESTY_API_KEY",
+      "models": [
+        "google/gemma-4-31b-it",
+        "nvidia/nemotron-3-ultra-550b-a55b",
+        "nvidia/nemotron-3.5-lightning-30b-a3b"
+      ]
+    },
+    {
+      "name": "aihubmix",
+      "base_url": "https://aihubmix.com/v1",
+      "key_env": "AIHUBMIX_API_KEY",
+      "models": [
+        "coding-glm-5.3-free",
+        "gemma-4-31b-it-free",
+        "glm-4.7-flash-free"
+      ]
+    },
+    {
+      "name": "vercel",
+      "base_url": "https://ai-gateway.vercel.sh/v1",
+      "key_env": "AI_GATEWAY_API_KEY",
+      "key_env_aliases": [
+        "VERCEL_AI_GATEWAY_API_KEY"
+      ],
+      "models": [
+        "openai/gpt-oss-120b",
+        "zai/glm-4.7-flash",
+        "meta/llama-3.3-70b"
+      ]
+    },
+    {
+      "name": "meganova",
+      "base_url": "https://api.meganova.ai/v1",
+      "key_env": "MEGANOVA_API_KEY",
+      "models": [
+        "zai-org/GLM-4.7-Flash",
+        "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+        "meganova-ai/manta-flash-1.0"
+      ]
+    },
+    {
+      "name": "sealion",
+      "base_url": "https://api.sea-lion.ai/v1",
+      "key_env": "SEA_LION_API_KEY",
+      "models": [
+        "aisingapore/Qwen-SEA-LION-v4.5-27B-IT",
+        "aisingapore/Llama-SEA-LION-v3.5-70B-R"
+      ]
+    },
+    {
       "name": "cloudflare",
       "base_url": "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1",
       "base_url_env": "CLOUDFLARE_AI_BASE_URL",

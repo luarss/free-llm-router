@@ -21,7 +21,7 @@ import { chat } from "tollfree";
 const reply = await chat("Explain the CAP theorem in two sentences.");
 ```
 
-Set any of `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `ZAI_API_KEY`, `RUNCRATE_API_KEY`; providers without a key are skipped. See [python/](python/) and [js/](js/) for custom chains, retries and JSON calls.
+Set any of `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `ZAI_API_KEY`, `RUNCRATE_API_KEY`, `REQUESTY_API_KEY`, `AIHUBMIX_API_KEY`, `AI_GATEWAY_API_KEY`, `MEGANOVA_API_KEY`, `SEA_LION_API_KEY`; providers without a key are skipped. See [python/](python/) and [js/](js/) for custom chains, retries and JSON calls.
 
 ## Providers
 
