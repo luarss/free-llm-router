@@ -26,3 +26,5 @@ Set any of `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `ZAI_API_KEY`
 ## Providers
 
 [`providers.json`](providers.json) is the single registry. Opt-in entries are only used when named; `cloudflare` also needs `CLOUDFLARE_AI_BASE_URL` set to your account's `/ai/v1` URL. After editing it, run `./scripts/sync-providers.sh`.
+
+A weekly `model-check` workflow compares each configured model with its provider's `/models` list (for providers whose key is a repo secret) and opens a draft PR removing any that disappeared. Run it locally with `python3 scripts/check_models.py`.
