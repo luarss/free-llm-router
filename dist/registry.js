@@ -7,8 +7,8 @@ exports.PROVIDERS = void 0;
 exports.findEntry = findEntry;
 /**
  * Canonical provider registry, inlined at build time from providers.json
- * (kept in sync from the repo root by scripts/sync-providers). Single source
- * of truth shared with the Python package.
+ * (copied from the repo root by the prebuild script). Single source of truth
+ * shared with the Python package.
  */
 const providers_json_1 = __importDefault(require("./providers.json"));
 exports.PROVIDERS = providers_json_1.default.providers;
