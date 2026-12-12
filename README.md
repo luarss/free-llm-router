@@ -37,7 +37,6 @@ Tried in this order:
 | Google Gemini | `GEMINI_API_KEY` | https://aistudio.google.com/apikey |
 | OpenRouter | `OPENROUTER_API_KEY` | https://openrouter.ai/keys |
 | Z.AI | `ZAI_API_KEY` | https://z.ai/manage-apikey/apikey-list |
-| Runcrate | `RUNCRATE_API_KEY` | https://runcrate.ai |
 | Requesty | `REQUESTY_API_KEY` | https://app.requesty.ai |
 | AIHubMix | `AIHUBMIX_API_KEY` | https://aihubmix.com |
 | Vercel AI Gateway | `AI_GATEWAY_API_KEY` | https://vercel.com/ai-gateway |
@@ -51,6 +50,7 @@ Opt-in (only used when named in `build_chain` / `buildChain`):
 | Cloudflare Workers AI | `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_AI_BASE_URL` | https://dash.cloudflare.com/profile/api-tokens | free daily quota |
 | NVIDIA | `NVIDIA_API_KEY` | https://build.nvidia.com | free |
 | Kilo | `KILOCODE_API_KEY` | https://kilo.ai | free models |
+| Runcrate | `RUNCRATE_API_KEY` | https://runcrate.ai | free requests were paused in December 2026 |
 | Cohere | `COHERE_API_KEY` | https://dashboard.cohere.com/api-keys | trial key: 1,000 calls/month, non-commercial |
 | Cerebras | `CEREBRAS_API_KEY` | https://cloud.cerebras.ai | paid |
 | Mistral | `MISTRAL_API_KEY` | https://console.mistral.ai/api-keys | paid |
