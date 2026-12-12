@@ -52,6 +52,7 @@ Opt-in (only used when named in `build_chain` / `buildChain`):
 | Cloudflare Workers AI | `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_AI_BASE_URL` | https://dash.cloudflare.com/profile/api-tokens | free daily quota |
 | NVIDIA | `NVIDIA_API_KEY` | https://build.nvidia.com | free |
 | Kilo | `KILOCODE_API_KEY` | https://kilo.ai | free models |
+| Cohere | `COHERE_API_KEY` | https://dashboard.cohere.com/api-keys | trial key: 1,000 calls/month, non-commercial |
 | Cerebras | `CEREBRAS_API_KEY` | https://cloud.cerebras.ai | paid |
 | Mistral | `MISTRAL_API_KEY` | https://console.mistral.ai/api-keys | paid |
 | DeepSeek | `DEEPSEEK_API_KEY` | https://platform.deepseek.com/api_keys | paid |
