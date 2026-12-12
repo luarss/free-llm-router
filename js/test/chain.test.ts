@@ -6,7 +6,7 @@ import { PROVIDERS, buildChain, defaultChain, isUsable, resolveProvider } from "
 describe("defaultChain", () => {
   it("excludes opt-in catalog entries", () => {
     const names = defaultChain({}).map((provider) => provider.name);
-    assert.deepEqual(names, ["groq", "google", "openrouter", "zai", "requesty", "aihubmix", "vercel", "meganova", "sealion"]);
+    assert.deepEqual(names, ["groq", "google", "openrouter", "zai", "requesty", "aihubmix", "vercel", "meganova", "sealion", "kado", "inferbase", "hanzo"]);
   });
 });
 
@@ -53,13 +53,14 @@ describe("keyless providers", () => {
     const names = defaultChain({}).map((provider) => provider.name);
     assert.equal(names.includes("ovh"), false);
     assert.equal(names.includes("kilocode"), false);
+    assert.equal(names.includes("aihorde"), false);
   });
 
   it("keeps keyless providers that have no key", () => {
-    const chain = buildChain(["openrouter", "kilocode", "deepseek", "ovh"], {});
+    const chain = buildChain(["openrouter", "kilocode", "deepseek", "ovh", "aihorde"], {});
     assert.deepEqual(
       chain.map((provider) => provider.name),
-      ["kilocode", "ovh"],
+      ["kilocode", "ovh", "aihorde"],
     );
     for (const provider of chain) {
       assert.equal(provider.apiKey, undefined);

@@ -129,6 +129,38 @@
       ]
     },
     {
+      "name": "kado",
+      "base_url": "https://api.kado.so/v1",
+      "key_env": "KADO_API_KEY",
+      "models": [
+        "kado"
+      ]
+    },
+    {
+      "name": "inferbase",
+      "base_url": "https://api.inferbase.ai/v1",
+      "key_env": "INFERBASE_API_KEY",
+      "models": [
+        "openai-gpt-oss-120b",
+        "deepseek-v4-flash",
+        "google-gemma-4-31b-it"
+      ]
+    },
+    {
+      "name": "hanzo",
+      "base_url": "https://api.hanzo.ai/v1",
+      "key_env": "HANZO_API_KEY",
+      "models": [
+        "hanzo/zen",
+        "zen-coder",
+        "zen-vl"
+      ],
+      "vision_models": [
+        "zen-vl",
+        "hanzo/zen"
+      ]
+    },
+    {
       "name": "cloudflare",
       "base_url": "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1",
       "base_url_env": "CLOUDFLARE_AI_BASE_URL",
@@ -223,7 +255,13 @@
         "KILO_API_KEY"
       ],
       "models": [
-        "nvidia/nemotron-3-ultra-550b-a55b:free"
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "nvidia/nemotron-3.5-super-vl:free",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+      ],
+      "vision_models": [
+        "nvidia/nemotron-3.5-super-vl:free",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
       ],
       "keyless": true,
       "opt_in": true
@@ -240,6 +278,18 @@
       "vision_models": [
         "Qwen2.5-VL-72B-Instruct",
         "qwen3-vl-30b-a3b"
+      ],
+      "keyless": true,
+      "opt_in": true
+    },
+    {
+      "name": "aihorde",
+      "base_url": "https://oai.aihorde.net/v1",
+      "key_env": "AI_HORDE_API_KEY",
+      "models": [
+        "Qwen/Qwen4-35B-A3B",
+        "Qwen/Qwen3.8-Flash-Next",
+        "koboldcpp/gemma-4-E4B-it"
       ],
       "keyless": true,
       "opt_in": true

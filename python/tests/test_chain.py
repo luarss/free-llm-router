@@ -5,8 +5,8 @@ from tollfree import PROVIDERS, build_chain, default_chain, resolve_provider
 
 def test_default_chain_excludes_opt_in_catalog_entries():
     names = [provider.name for provider in default_chain(env={})]
-    assert names == ["groq", "google", "openrouter", "zai", "requesty", "aihubmix", "vercel", "meganova", "sealion"]
-    assert not {"cloudflare", "cerebras", "mistral", "deepseek", "mimo", "nvidia", "ollama", "kilocode", "ovh", "runcrate", "cohere"} & set(names)
+    assert names == ["groq", "google", "openrouter", "zai", "requesty", "aihubmix", "vercel", "meganova", "sealion", "kado", "inferbase", "hanzo"]
+    assert not {"cloudflare", "cerebras", "mistral", "deepseek", "mimo", "nvidia", "ollama", "kilocode", "ovh", "aihorde", "runcrate", "cohere"} & set(names)
 
 
 def test_build_chain_keeps_caller_order_and_drops_missing_keys():
@@ -65,8 +65,8 @@ def test_registry_entries_name_a_key_or_are_keyless():
 
 
 def test_build_chain_keeps_keyless_providers_without_a_key():
-    chain = build_chain(["openrouter", "kilocode", "deepseek", "ovh"], env={})
-    assert [provider.name for provider in chain] == ["kilocode", "ovh"]
+    chain = build_chain(["openrouter", "kilocode", "deepseek", "ovh", "aihorde"], env={})
+    assert [provider.name for provider in chain] == ["kilocode", "ovh", "aihorde"]
     for provider in chain:
         assert provider.api_key is None
         assert provider.keyless and provider.usable
