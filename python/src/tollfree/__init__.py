@@ -2,6 +2,7 @@
 model + provider failover. See https://github.com/luarss/tollfree."""
 
 from ._registry import PROVIDERS
+from .cooldown import Cooldowns
 from .chain import ChainProvider, build_chain, default_chain, resolve_provider
 from .probe import probe, probe_all
 from .retry import rate_limit_wait
@@ -23,6 +24,7 @@ __all__ = [
     "AllProvidersFailed",
     "ChainProvider",
     "ChatResult",
+    "Cooldowns",
     "JsonResult",
     "ProviderError",
 ]

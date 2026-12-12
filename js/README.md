@@ -14,6 +14,7 @@ const verdict = await callJson(chain, { system: "Reply in JSON.", user: "...", p
 - `rateLimitRetries`: on 429, wait for `Retry-After` / `x-ratelimit-reset` (else back off 15s, doubling, capped at 65s).
 - Images: a request with an `image_url` content part only tries each provider's `vision_models`. Models that are not in the registry are assumed to take images; override per provider with `{ name, visionModels: [...] }`.
 - Keyless: registry entries marked `keyless` (`kilocode`, `ovh`) stay in the chain with no key and are called without an `Authorization` header. For a self-hosted endpoint: `{ name: "local", baseUrl, model, keyless: true }`.
+- Rate limits are respected across calls: when a 429 carries `Retry-After` / `x-ratelimit-reset`, that model is skipped without a request until the time passes (in-process, per API key). A wait longer than the cap is never slept through. Pass `cooldowns: new Cooldowns()` to isolate the state.
 - Extra options go straight to `chat.completions.create`; `result.response` is the SDK response.
 - `beforeAttempt` / `afterAttempt` hooks; `callJson` never throws and treats truncation as failure.
 - CLI: `npx tollfree "prompt"`, `npx tollfree probe`. Node 18+.

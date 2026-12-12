@@ -19,13 +19,15 @@ Usage:
     print(meta)  # {'provider': 'groq', 'model': 'llama-3.3-70b-versatile'}
 """
 
+import math
 import sys
 import time
 from dataclasses import dataclass, field
 from typing import Callable, List, Optional
 
 from .chain import default_chain
-from .retry import RATE_LIMIT_CAP_SECONDS, rate_limit_wait
+from .cooldown import DEFAULT_COOLDOWNS, Cooldowns
+from .retry import RATE_LIMIT_CAP_SECONDS, rate_limit_hint, rate_limit_wait
 from .client import ChatResult, ProviderError, complete
 from .vision import has_image
 
@@ -84,12 +86,33 @@ class _Settings:
     after_attempt: Optional[Callable[[str, str, Optional[Exception]], None]] = None
     on_success: Callable[[ChatResult], None] = _silent
     on_exhausted: Callable[[_Failure], None] = _silent
+    cooldowns: Cooldowns = DEFAULT_COOLDOWNS
 
 
 def _next_rate_limit_wait(error, waits_used, settings):
     if waits_used >= settings.rate_limit_retries:
         return None
+    hint = rate_limit_hint(error)
+    if hint is not None and hint > settings.rate_limit_cap:
+        return None
     return rate_limit_wait(error, waits_used + 1, cap=settings.rate_limit_cap)
+
+
+def _start_cooldown(provider, model, error, settings):
+    hint = rate_limit_hint(error)
+    if not hint:
+        return False
+    settings.cooldowns.start(provider, model, hint)
+    return True
+
+
+def _cooling_down(provider, model, settings, failures):
+    remaining = settings.cooldowns.remaining(provider, model)
+    if remaining <= 0:
+        return False
+    reason = f"rate limited, retry in {math.ceil(remaining)}s"
+    failures.append(_Failure(provider.name, model, reason, "rate limited"))
+    return True
 
 
 def _attempt_allowed(provider, model, settings):
@@ -114,6 +137,8 @@ def _attempt(provider, model, messages, params, settings):
 
 
 def _run_model(provider, model, messages, params, settings, accept, failures):
+    if _cooling_down(provider, model, settings, failures):
+        return None
     rate_limit_waits = 0
     attempt = 1
     while attempt <= settings.attempts:
@@ -134,6 +159,8 @@ def _run_model(provider, model, messages, params, settings, accept, failures):
                 rate_limit_waits += 1
                 settings.sleep(wait)
                 continue
+            if _start_cooldown(provider, model, error, settings):
+                return None
         except _Rejected as rejection:
             failures.append(_Failure(provider.name, model, str(rejection), rejection.notice))
         if attempt < settings.attempts:
@@ -219,6 +246,7 @@ def chat(
     log=None,
     before_attempt=None,
     after_attempt=None,
+    cooldowns=None,
     **params,
 ):
     messages = _as_messages(prompt, messages)
@@ -232,6 +260,7 @@ def chat(
         sleep=sleep,
         before_attempt=before_attempt,
         after_attempt=after_attempt,
+        cooldowns=DEFAULT_COOLDOWNS if cooldowns is None else cooldowns,
     )
     outcome, failures = _run_chain(chain, messages, params, settings, lambda result: result.text)
     errors = _chain_errors(failures)
@@ -293,6 +322,7 @@ def chat_json(
     log=_stdout_write,
     before_attempt=None,
     after_attempt=None,
+    cooldowns=None,
     **params,
 ):
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
@@ -306,6 +336,7 @@ def chat_json(
         sleep=sleep,
         before_attempt=before_attempt,
         after_attempt=after_attempt,
+        cooldowns=DEFAULT_COOLDOWNS if cooldowns is None else cooldowns,
     )
     outcome, failures = _run_chain(providers, messages, request_params, settings, _json_acceptor(parse))
     errors = [f"{failure.provider}: {failure.reason}" for failure in failures]

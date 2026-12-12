@@ -17,6 +17,7 @@ import pytest
 from fakes import httpx
 
 from tollfree import chain, router
+from tollfree.cooldown import DEFAULT_COOLDOWNS
 
 DEFAULT_CHAIN = chain.default_chain(env={})
 
@@ -54,6 +55,11 @@ def _scripted_http_client(rules):
         return _reply(outcome, model, request)
 
     return httpx.Client(transport=httpx.MockTransport(handle))
+
+
+@pytest.fixture(autouse=True)
+def fresh_cooldowns():
+    DEFAULT_COOLDOWNS.clear()
 
 
 @pytest.fixture

@@ -49,10 +49,20 @@ def hinted_wait(headers, now):
     return None
 
 
-def rate_limit_wait(error, attempt, now=None, cap=RATE_LIMIT_CAP_SECONDS):
-    if getattr(error, "status_code", None) != 429:
+def _is_rate_limit(error):
+    return getattr(error, "status_code", None) == 429
+
+
+def rate_limit_hint(error, now=None):
+    if not _is_rate_limit(error):
         return None
     headers = getattr(error, "headers", None) or {}
-    hinted = hinted_wait(headers, time.time() if now is None else now)
+    return hinted_wait(headers, time.time() if now is None else now)
+
+
+def rate_limit_wait(error, attempt, now=None, cap=RATE_LIMIT_CAP_SECONDS):
+    if not _is_rate_limit(error):
+        return None
+    hinted = rate_limit_hint(error, now)
     backoff = RATE_LIMIT_BASE_SECONDS * 2 ** (attempt - 1)
     return min(cap, backoff if hinted is None else hinted)

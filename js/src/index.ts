@@ -18,13 +18,15 @@
  */
 
 import { ChainProvider, defaultChain, isUsable } from "./chain";
-import { RATE_LIMIT_MAX_WAIT_MS, rateLimitWaitMs } from "./retry";
+import { Cooldowns, DEFAULT_COOLDOWNS } from "./cooldown";
+import { RATE_LIMIT_MAX_WAIT_MS, rateLimitHintMs, rateLimitWaitMs } from "./retry";
 import { ChatResult, Message, ProviderError, complete } from "./client";
 import { hasImage } from "./vision";
 
 export { PROVIDERS, Provider } from "./registry";
 export { probe, probeAll } from "./probe";
 export { ChainProvider, ChainSpec, Env, buildChain, defaultChain, isUsable, resolveProvider } from "./chain";
+export { Cooldowns } from "./cooldown";
 export { rateLimitWaitMs, RATE_LIMIT_BASE_WAIT_MS, RATE_LIMIT_MAX_WAIT_MS } from "./retry";
 export { ChatClient, ChatResult, ContentPart, FetchLike, Message, ProviderError, Usage, buildClient, complete } from "./client";
 
@@ -42,6 +44,7 @@ export interface RetryOptions {
   log?: (message: string) => void;
   beforeAttempt?: (provider: string, model: string) => boolean | void;
   afterAttempt?: (provider: string, model: string, error: Error | null) => void;
+  cooldowns?: Cooldowns;
 }
 
 export interface ChatOptions extends RetryOptions {
@@ -108,6 +111,7 @@ interface Settings<T> {
   wait: (ms: number) => Promise<void>;
   beforeAttempt?: (provider: string, model: string) => boolean | void;
   afterAttempt?: (provider: string, model: string, error: Error | null) => void;
+  cooldowns: Cooldowns;
   accept: (result: ChatResult) => T;
   onSuccess: (result: ChatResult) => void;
   onExhausted: (failure: Failure) => void;
@@ -134,12 +138,30 @@ function baseSettings(options: RetryOptions): Omit<Settings<unknown>, "accept" |
     wait: options.wait ?? sleep,
     beforeAttempt: options.beforeAttempt,
     afterAttempt: options.afterAttempt,
+    cooldowns: options.cooldowns ?? DEFAULT_COOLDOWNS,
   };
 }
 
 function nextRateLimitWait<T>(error: ProviderError, waitsUsed: number, settings: Settings<T>): number | null {
   if (waitsUsed >= settings.rateLimitRetries) return null;
+  const hintMs = rateLimitHintMs(error);
+  if (hintMs !== null && hintMs > settings.rateLimitCapMs) return null;
   return rateLimitWaitMs(error, waitsUsed + 1, Date.now(), settings.rateLimitCapMs);
+}
+
+function startCooldown<T>(provider: ChainProvider, model: string, error: ProviderError, settings: Settings<T>): boolean {
+  const hintMs = rateLimitHintMs(error);
+  if (!hintMs) return false;
+  settings.cooldowns.start(provider, model, hintMs);
+  return true;
+}
+
+function coolingDown<T>(provider: ChainProvider, model: string, settings: Settings<T>, failures: Failure[]): boolean {
+  const remainingMs = settings.cooldowns.remainingMs(provider, model);
+  if (remainingMs <= 0) return false;
+  const reason = `rate limited, retry in ${Math.ceil(remainingMs / 1000)}s`;
+  failures.push({ provider: provider.name, model, reason, notice: "rate limited" });
+  return true;
 }
 
 function providerFailure(provider: ChainProvider, model: string, error: unknown): Failure {
@@ -182,6 +204,7 @@ async function runModel<T>(
   settings: Settings<T>,
   failures: Failure[],
 ): Promise<Outcome<T> | null> {
+  if (coolingDown(provider, model, settings, failures)) return null;
   let rateLimitWaits = 0;
   let attempt = 1;
   while (attempt <= settings.attempts) {
@@ -199,6 +222,7 @@ async function runModel<T>(
           await settings.wait(waitMs);
           continue;
         }
+        if (startCooldown(provider, model, error, settings)) return null;
       }
     }
     if (attempt < settings.attempts) await settings.wait(settings.backoffMs * attempt);
@@ -277,6 +301,7 @@ const KNOWN_KEYS = new Set([
   "log",
   "beforeAttempt",
   "afterAttempt",
+  "cooldowns",
 ]);
 
 function extraParams(options: ChatOptions): Record<string, unknown> {
