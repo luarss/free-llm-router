@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RATE_LIMIT_MAX_WAIT_MS = exports.RATE_LIMIT_BASE_WAIT_MS = void 0;
 exports.hintedWaitMs = hintedWaitMs;
+exports.rateLimitHintMs = rateLimitHintMs;
 exports.rateLimitWaitMs = rateLimitWaitMs;
 exports.RATE_LIMIT_BASE_WAIT_MS = 15000;
 exports.RATE_LIMIT_MAX_WAIT_MS = 65000;
@@ -33,13 +34,16 @@ function hintedWaitMs(err, now) {
     }
     return null;
 }
+function isRateLimit(err) {
+    return typeof err === "object" && err !== null && err.status === 429;
+}
+function rateLimitHintMs(err, now = Date.now()) {
+    return isRateLimit(err) ? hintedWaitMs(err, now) : null;
+}
 function rateLimitWaitMs(err, rateLimitAttempt, now = Date.now(), capMs = exports.RATE_LIMIT_MAX_WAIT_MS) {
-    if (typeof err !== "object" || err === null)
+    if (!isRateLimit(err))
         return null;
-    const httpError = err;
-    if (httpError.status !== 429)
-        return null;
-    const hinted = hintedWaitMs(httpError, now);
+    const hinted = hintedWaitMs(err, now);
     const backoff = exports.RATE_LIMIT_BASE_WAIT_MS * 2 ** (rateLimitAttempt - 1);
     return Math.min(capMs, hinted ?? backoff);
 }

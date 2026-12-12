@@ -1,11 +1,12 @@
 export interface Provider {
     name: string;
     base_url: string;
-    key_env: string;
+    key_env?: string;
     models: string[];
     vision_models?: string[];
     key_env_aliases?: string[];
     base_url_env?: string;
+    keyless?: boolean;
     opt_in?: boolean;
     paid?: boolean;
 }

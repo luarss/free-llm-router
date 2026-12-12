@@ -17,10 +17,12 @@
  *   // meta -> { provider: "groq", model: "llama-3.3-70b-versatile" }
  */
 import { ChainProvider } from "./chain";
+import { Cooldowns } from "./cooldown";
 import { ChatResult, Message } from "./client";
 export { PROVIDERS, Provider } from "./registry";
 export { probe, probeAll } from "./probe";
-export { ChainProvider, ChainSpec, Env, buildChain, defaultChain, resolveProvider } from "./chain";
+export { ChainProvider, ChainSpec, Env, buildChain, defaultChain, isUsable, resolveProvider } from "./chain";
+export { Cooldowns } from "./cooldown";
 export { rateLimitWaitMs, RATE_LIMIT_BASE_WAIT_MS, RATE_LIMIT_MAX_WAIT_MS } from "./retry";
 export { ChatClient, ChatResult, ContentPart, FetchLike, Message, ProviderError, Usage, buildClient, complete } from "./client";
 export interface ChatMeta {
@@ -36,6 +38,7 @@ export interface RetryOptions {
     log?: (message: string) => void;
     beforeAttempt?: (provider: string, model: string) => boolean | void;
     afterAttempt?: (provider: string, model: string, error: Error | null) => void;
+    cooldowns?: Cooldowns;
 }
 export interface ChatOptions extends RetryOptions {
     prompt?: string;

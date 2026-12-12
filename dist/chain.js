@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.DEFAULT_MAX_RETRIES = exports.DEFAULT_TIMEOUT_MS = void 0;
+exports.isUsable = isUsable;
 exports.resolveProvider = resolveProvider;
 exports.buildChain = buildChain;
 exports.defaultChain = defaultChain;
@@ -8,6 +9,9 @@ const client_1 = require("./client");
 const registry_1 = require("./registry");
 exports.DEFAULT_TIMEOUT_MS = 60000;
 exports.DEFAULT_MAX_RETRIES = 0;
+function isUsable(provider) {
+    return Boolean(provider.apiKey) || provider.keyless;
+}
 function envValue(env, name) {
     if (!name)
         return undefined;
@@ -54,6 +58,7 @@ function resolveProvider(spec, env = process.env) {
         models,
         visionModels: specVisionModels(options, entry, models),
         ...specKey(options, entry, env),
+        keyless: options.keyless ?? entry?.keyless ?? false,
         headers: { ...(options.headers ?? {}) },
         timeoutMs: options.timeoutMs ?? exports.DEFAULT_TIMEOUT_MS,
         extraBody: { ...(options.extraBody ?? {}) },
@@ -63,12 +68,12 @@ function resolveProvider(spec, env = process.env) {
     return { ...provider, client: options.client ?? clientFor(provider, options.fetch) };
 }
 function clientFor(provider, fetchImpl) {
-    if (!provider.apiKey)
+    if (!isUsable(provider))
         return undefined;
     return (0, client_1.buildClient)({ ...provider, fetch: fetchImpl });
 }
 function buildChain(specs, env = process.env) {
-    return specs.map((spec) => resolveProvider(spec, env)).filter((provider) => provider.apiKey);
+    return specs.map((spec) => resolveProvider(spec, env)).filter(isUsable);
 }
 function defaultChain(env = process.env) {
     return registry_1.PROVIDERS.filter((entry) => !entry.opt_in).map((entry) => resolveProvider(entry.name, env));

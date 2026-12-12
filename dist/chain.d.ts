@@ -10,6 +10,7 @@ export interface ChainSpec {
     baseUrl?: string;
     keyEnv?: string;
     apiKey?: string;
+    keyless?: boolean;
     headers?: Record<string, string>;
     timeoutMs?: number;
     extraBody?: Record<string, unknown>;
@@ -26,6 +27,7 @@ export interface ChainProvider {
     visionModels: string[];
     apiKey?: string;
     keyEnv: string;
+    keyless: boolean;
     headers: Record<string, string>;
     timeoutMs: number;
     extraBody: Record<string, unknown>;
@@ -33,6 +35,7 @@ export interface ChainProvider {
     maxRetries: number;
     client?: ChatClient;
 }
+export declare function isUsable(provider: Pick<ChainProvider, "apiKey" | "keyless">): boolean;
 export declare function resolveProvider(spec: string | ChainSpec, env?: Env): ChainProvider;
 export declare function buildChain(specs: Array<string | ChainSpec>, env?: Env): ChainProvider[];
 export declare function defaultChain(env?: Env): ChainProvider[];

@@ -42,6 +42,6 @@ interface ClientSettings {
     maxRetries: number;
     fetch?: FetchLike;
 }
-export declare function buildClient(settings: ClientSettings): ChatClient;
+export declare function buildClient(settings: ClientSettings): OpenAI;
 export declare function complete(provider: ChainProvider, model: string, messages: Message[], params?: Record<string, unknown>): Promise<ChatResult>;
 export {};

@@ -10,6 +10,7 @@ const openai_1 = __importDefault(require("openai"));
 const AUTH_FAILURE_STATUSES = new Set([401, 403]);
 const TRANSIENT_STATUSES = new Set([408, 409, 429]);
 const ERROR_BODY_CHARS = 500;
+const UNSENT_API_KEY = "keyless";
 class ProviderError extends Error {
     constructor(message, status, headers) {
         super(message);
@@ -27,11 +28,16 @@ class ProviderError extends Error {
     }
 }
 exports.ProviderError = ProviderError;
+function defaultHeaders(settings) {
+    if (settings.apiKey)
+        return settings.headers;
+    return { Authorization: null, ...settings.headers };
+}
 function buildClient(settings) {
     return new openai_1.default({
-        apiKey: settings.apiKey,
+        apiKey: settings.apiKey || UNSENT_API_KEY,
         baseURL: settings.baseUrl,
-        defaultHeaders: settings.headers,
+        defaultHeaders: defaultHeaders(settings),
         timeout: settings.timeoutMs,
         maxRetries: settings.maxRetries,
         fetch: settings.fetch,

@@ -8,13 +8,15 @@ exports.probeAll = probeAll;
 /**
  * Probe providers WITHOUT spending completion quota.
  *
- * For each provider that has a key in .env, this:
+ * For each provider that has a key in .env (or needs none), this:
  *   - GET /models          -> verifies the key + auth, lists available models
  *                            (free; does not consume chat/token quota)
  *   - prints any rate-limit headers the provider returns
  *   - for OpenRouter, also GET /key for credit/limit/usage
  */
 const openai_1 = __importDefault(require("openai"));
+const chain_1 = require("./chain");
+const client_1 = require("./client");
 const registry_1 = require("./registry");
 // Header names providers use to advertise limits/quota. Matched loosely.
 const LIMIT_HINTS = ["ratelimit", "rate-limit", "retry-after", "x-request", "quota"];
@@ -31,19 +33,32 @@ function limitHeaders(headers) {
 function pad(name) {
     return name.padEnd(12, " ");
 }
+function probeTarget(provider) {
+    return (0, chain_1.resolveProvider)({
+        name: provider.name,
+        baseUrl: provider.base_url,
+        models: provider.models,
+        keyEnv: provider.key_env,
+        keyless: provider.keyless,
+        timeoutMs: TIMEOUT_MS,
+    });
+}
+function accessNote(target) {
+    return target.apiKey ? "key valid" : "no key needed";
+}
 async function probe(provider) {
-    const key = process.env[provider.key_env];
     const name = provider.name;
-    if (!key) {
-        console.log(`— ${pad(name)} SKIP  (no ${provider.key_env} in .env)`);
+    const target = probeTarget(provider);
+    if (!(0, chain_1.isUsable)(target)) {
+        console.log(`— ${pad(name)} SKIP  (no ${target.keyEnv} in .env)`);
         return;
     }
-    const client = new openai_1.default({ apiKey: key, baseURL: provider.base_url, timeout: TIMEOUT_MS, maxRetries: 0 });
+    const client = (0, client_1.buildClient)(target);
     let headers;
     try {
         const { data, response } = await client.models.list().withResponse();
         headers = response.headers;
-        console.log(`✔ ${pad(name)} OK    key valid, ${data.data.length} models visible`);
+        console.log(`✔ ${pad(name)} OK    ${accessNote(target)}, ${data.data.length} models visible`);
     }
     catch (e) {
         reportProbeFailure(name, e);

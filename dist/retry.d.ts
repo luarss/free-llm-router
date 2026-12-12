@@ -7,5 +7,6 @@ interface HttpErrorShape {
     };
 }
 export declare function hintedWaitMs(err: HttpErrorShape, now: number): number | null;
+export declare function rateLimitHintMs(err: unknown, now?: number): number | null;
 export declare function rateLimitWaitMs(err: unknown, rateLimitAttempt: number, now?: number, capMs?: number): number | null;
 export {};

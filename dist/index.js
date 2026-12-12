@@ -18,10 +18,11 @@
  *   // meta -> { provider: "groq", model: "llama-3.3-70b-versatile" }
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.DEFAULT_JSON_RATE_LIMIT_RETRIES = exports.DEFAULT_BACKOFF_MS = exports.AllProvidersFailed = exports.complete = exports.buildClient = exports.ProviderError = exports.RATE_LIMIT_MAX_WAIT_MS = exports.RATE_LIMIT_BASE_WAIT_MS = exports.rateLimitWaitMs = exports.resolveProvider = exports.defaultChain = exports.buildChain = exports.probeAll = exports.probe = exports.PROVIDERS = void 0;
+exports.DEFAULT_JSON_RATE_LIMIT_RETRIES = exports.DEFAULT_BACKOFF_MS = exports.AllProvidersFailed = exports.complete = exports.buildClient = exports.ProviderError = exports.RATE_LIMIT_MAX_WAIT_MS = exports.RATE_LIMIT_BASE_WAIT_MS = exports.rateLimitWaitMs = exports.Cooldowns = exports.resolveProvider = exports.isUsable = exports.defaultChain = exports.buildChain = exports.probeAll = exports.probe = exports.PROVIDERS = void 0;
 exports.chat = chat;
 exports.callJson = callJson;
 const chain_1 = require("./chain");
+const cooldown_1 = require("./cooldown");
 const retry_1 = require("./retry");
 const client_1 = require("./client");
 const vision_1 = require("./vision");
@@ -33,7 +34,10 @@ Object.defineProperty(exports, "probeAll", { enumerable: true, get: function () 
 var chain_2 = require("./chain");
 Object.defineProperty(exports, "buildChain", { enumerable: true, get: function () { return chain_2.buildChain; } });
 Object.defineProperty(exports, "defaultChain", { enumerable: true, get: function () { return chain_2.defaultChain; } });
+Object.defineProperty(exports, "isUsable", { enumerable: true, get: function () { return chain_2.isUsable; } });
 Object.defineProperty(exports, "resolveProvider", { enumerable: true, get: function () { return chain_2.resolveProvider; } });
+var cooldown_2 = require("./cooldown");
+Object.defineProperty(exports, "Cooldowns", { enumerable: true, get: function () { return cooldown_2.Cooldowns; } });
 var retry_2 = require("./retry");
 Object.defineProperty(exports, "rateLimitWaitMs", { enumerable: true, get: function () { return retry_2.rateLimitWaitMs; } });
 Object.defineProperty(exports, "RATE_LIMIT_BASE_WAIT_MS", { enumerable: true, get: function () { return retry_2.RATE_LIMIT_BASE_WAIT_MS; } });
@@ -78,12 +82,31 @@ function baseSettings(options) {
         wait: options.wait ?? sleep,
         beforeAttempt: options.beforeAttempt,
         afterAttempt: options.afterAttempt,
+        cooldowns: options.cooldowns ?? cooldown_1.DEFAULT_COOLDOWNS,
     };
 }
 function nextRateLimitWait(error, waitsUsed, settings) {
     if (waitsUsed >= settings.rateLimitRetries)
         return null;
+    const hintMs = (0, retry_1.rateLimitHintMs)(error);
+    if (hintMs !== null && hintMs > settings.rateLimitCapMs)
+        return null;
     return (0, retry_1.rateLimitWaitMs)(error, waitsUsed + 1, Date.now(), settings.rateLimitCapMs);
+}
+function startCooldown(provider, model, error, settings) {
+    const hintMs = (0, retry_1.rateLimitHintMs)(error);
+    if (!hintMs)
+        return false;
+    settings.cooldowns.start(provider, model, hintMs);
+    return true;
+}
+function coolingDown(provider, model, settings, failures) {
+    const remainingMs = settings.cooldowns.remainingMs(provider, model);
+    if (remainingMs <= 0)
+        return false;
+    const reason = `rate limited, retry in ${Math.ceil(remainingMs / 1000)}s`;
+    failures.push({ provider: provider.name, model, reason, notice: "rate limited" });
+    return true;
 }
 function providerFailure(provider, model, error) {
     if (error instanceof client_1.ProviderError) {
@@ -110,6 +133,8 @@ function attemptAllowed(provider, model, settings) {
     return settings.beforeAttempt?.(provider.name, model) !== false;
 }
 async function runModel(provider, model, messages, params, settings, failures) {
+    if (coolingDown(provider, model, settings, failures))
+        return null;
     let rateLimitWaits = 0;
     let attempt = 1;
     while (attempt <= settings.attempts) {
@@ -131,6 +156,8 @@ async function runModel(provider, model, messages, params, settings, failures) {
                     await settings.wait(waitMs);
                     continue;
                 }
+                if (startCooldown(provider, model, error, settings))
+                    return null;
             }
         }
         if (attempt < settings.attempts)
@@ -145,7 +172,7 @@ function reportExhausted(provider, failures, settings) {
         settings.onExhausted(last);
 }
 async function runProvider(provider, messages, params, settings, failures, needsVision = false) {
-    if (!provider.apiKey) {
+    if (!(0, chain_1.isUsable)(provider)) {
         failures.push({ provider: provider.name, model: "*", reason: `no key (${provider.keyEnv}) in env`, notice: null });
         return null;
     }
@@ -198,6 +225,7 @@ const KNOWN_KEYS = new Set([
     "log",
     "beforeAttempt",
     "afterAttempt",
+    "cooldowns",
 ]);
 function extraParams(options) {
     const params = {};
