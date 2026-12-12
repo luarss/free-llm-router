@@ -55,9 +55,8 @@
       "base_url": "https://api.runcrate.ai/v1",
       "key_env": "RUNCRATE_API_KEY",
       "models": [
-        "deepseek-ai/DeepSeek-V4.1-Flash",
-        "zai-org/GLM-5.3-Flash",
-        "openai/gpt-oss-120b"
+        "openai/gpt-oss-120b",
+        "Qwen/Qwen3.8-Flash"
       ]
     },
     {
