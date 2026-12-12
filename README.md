@@ -25,7 +25,7 @@ const reply = await chat("Explain the CAP theorem in two sentences.");
 
 Images work too: pass OpenAI-style `image_url` content parts in `messages`. A request carrying an image only tries the models listed under `vision_models` in [`providers.json`](providers.json), and skips providers that have none.
 
-Set a key for any provider below; providers without a key are skipped. See [python/](python/) and [js/](js/) for custom chains, retries and JSON calls.
+Set a key for any provider below; providers without a key are skipped, except the keyless ones (Kilo, OVH), which are called anonymously. See [python/](python/) and [js/](js/) for custom chains, retries and JSON calls.
 
 ## Providers
 
@@ -50,13 +50,14 @@ Opt-in (only used when named in `build_chain` / `buildChain`):
 |---|---|---|---|
 | Cloudflare Workers AI | `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_AI_BASE_URL` | https://dash.cloudflare.com/profile/api-tokens | free daily quota |
 | NVIDIA | `NVIDIA_API_KEY` | https://build.nvidia.com | free |
-| Kilo | `KILOCODE_API_KEY` | https://kilo.ai | free models |
+| Kilo | none needed (`KILOCODE_API_KEY` optional) | https://kilo.ai | free models; keyless is rate-limited per IP |
+| OVH AI Endpoints | none needed | https://endpoints.ai.cloud.ovh.net | keyless only: a key makes it pay-as-you-go. Documented anonymous limit is 2 requests/minute per IP per model; in December 2026 the API enforced 1 request per model per year |
 | Cerebras | `CEREBRAS_API_KEY` | https://cloud.cerebras.ai | paid |
 | Mistral | `MISTRAL_API_KEY` | https://console.mistral.ai/api-keys | paid |
 | DeepSeek | `DEEPSEEK_API_KEY` | https://platform.deepseek.com/api_keys | paid |
 | Xiaomi MiMo | `MIMO_API_KEY` | https://platform.xiaomimimo.com | paid |
 | Ollama Cloud | `OLLAMA_API_KEY` | https://ollama.com/settings/keys | paid |
 
-[`providers.json`](providers.json) is the single registry. For `cloudflare`, set `CLOUDFLARE_AI_BASE_URL` to your account's `/ai/v1` URL. It is the only copy in git: the npm build and the Python build hook copy it into each package.
+[`providers.json`](providers.json) is the single registry. An entry marked `keyless` works with no key: `build_chain(["kilocode"])` / `buildChain(["kilocode"])` runs with nothing set, and sends no `Authorization` header unless a key is present. For `cloudflare`, set `CLOUDFLARE_AI_BASE_URL` to your account's `/ai/v1` URL. It is the only copy in git: the npm build and the Python build hook copy it into each package.
 
-A weekly `model-check` workflow compares each configured model with its provider's `/models` list (for providers whose key is a repo secret) and opens a draft PR removing any that disappeared. Run it locally with `python3 scripts/check_models.py`.
+A weekly `model-check` workflow compares each configured model with its provider's `/models` list (for providers whose key is a repo secret, and keyless ones) and opens a draft PR removing any that disappeared. Run it locally with `python3 scripts/check_models.py`.
