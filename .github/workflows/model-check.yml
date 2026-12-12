@@ -47,6 +47,7 @@ jobs:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
           KILOCODE_API_KEY: ${{ secrets.KILOCODE_API_KEY }}
+          COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
         run: |
           python3 scripts/check_models.py --fix --report "$RUNNER_TEMP/model-report.md"
           cat "$RUNNER_TEMP/model-report.md" >> "$GITHUB_STEP_SUMMARY"
