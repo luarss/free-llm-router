@@ -27,6 +27,7 @@ from typing import Callable, List, Optional
 from .chain import default_chain
 from .retry import RATE_LIMIT_CAP_SECONDS, rate_limit_wait
 from .client import ChatResult, ProviderError, complete
+from .vision import has_image
 
 DEFAULT_BACKOFF_SECONDS = 0.5
 DEFAULT_JSON_RATE_LIMIT_RETRIES = 4
@@ -146,11 +147,15 @@ def _report_exhausted(provider, failures, settings):
         settings.on_exhausted(failures[-1])
 
 
-def _run_provider(provider, messages, params, settings, accept, failures):
+def _run_provider(provider, messages, params, settings, accept, failures, needs_vision=False):
     if not provider.api_key:
         failures.append(_Failure(provider.name, "*", f"no key ({provider.key_env}) in env"))
         return None
-    for model in provider.models:
+    models = provider.vision_models if needs_vision else provider.models
+    if not models:
+        failures.append(_Failure(provider.name, "*", "no vision model"))
+        return None
+    for model in models:
         try:
             outcome = _run_model(provider, model, messages, params, settings, accept, failures)
         except _SkipProvider:
@@ -165,8 +170,9 @@ def _run_provider(provider, messages, params, settings, accept, failures):
 
 def _run_chain(chain, messages, params, settings, accept):
     failures = []
+    needs_vision = has_image(messages)
     for provider in chain:
-        outcome = _run_provider(provider, messages, params, settings, accept, failures)
+        outcome = _run_provider(provider, messages, params, settings, accept, failures, needs_vision)
         if outcome is not None:
             return outcome, failures
     return None, failures

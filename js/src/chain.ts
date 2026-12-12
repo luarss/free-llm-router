@@ -10,6 +10,7 @@ export interface ChainSpec {
   name: string;
   model?: string;
   models?: string[];
+  visionModels?: string[];
   baseUrl?: string;
   keyEnv?: string;
   apiKey?: string;
@@ -27,6 +28,7 @@ export interface ChainProvider {
   baseUrl: string;
   model: string;
   models: string[];
+  visionModels: string[];
   apiKey?: string;
   keyEnv: string;
   headers: Record<string, string>;
@@ -46,6 +48,13 @@ function specModels(spec: ChainSpec, entry: Provider | undefined): string[] {
   if (spec.models?.length) return [...spec.models];
   if (spec.model) return [spec.model];
   return [...(entry?.models ?? [])];
+}
+
+function specVisionModels(spec: ChainSpec, entry: Provider | undefined, models: string[]): string[] {
+  if (spec.visionModels) return [...spec.visionModels];
+  const tagged = new Set(entry?.vision_models ?? []);
+  const textOnly = new Set((entry?.models ?? []).filter((model) => !tagged.has(model)));
+  return models.filter((model) => !textOnly.has(model));
 }
 
 function specKey(spec: ChainSpec, entry: Provider | undefined, env: Env): { apiKey?: string; keyEnv: string } {
@@ -72,6 +81,7 @@ export function resolveProvider(spec: string | ChainSpec, env: Env = process.env
     baseUrl: specBaseUrl(options, entry, env),
     model: models[0],
     models,
+    visionModels: specVisionModels(options, entry, models),
     ...specKey(options, entry, env),
     headers: { ...(options.headers ?? {}) },
     timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,

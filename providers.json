@@ -1,5 +1,5 @@
 {
-  "_comment": "Canonical provider registry — single source of truth for both the PyPI and npm packages. Priority order matters (top = tried first). Every provider speaks the OpenAI-compatible /chat/completions API, so the only per-provider data is base_url, the env var holding the key, and the model list (first model = default). Optional fields: key_env_aliases (other env vars accepted for the key), base_url_env (env var that overrides base_url), opt_in (true = catalog entry only, never in the default chain; reach it with build_chain/buildChain), paid (true = not a free tier). To add a provider: add a block and set its key env var. Both packages copy this file in at build time; there are no committed copies.",
+  "_comment": "Canonical provider registry — single source of truth for both the PyPI and npm packages. Priority order matters (top = tried first). Every provider speaks the OpenAI-compatible /chat/completions API, so the only per-provider data is base_url, the env var holding the key, and the model list (first model = default). Optional fields: vision_models (the subset of models that accept image input; a request carrying an image only tries these), key_env_aliases (other env vars accepted for the key), base_url_env (env var that overrides base_url), opt_in (true = catalog entry only, never in the default chain; reach it with build_chain/buildChain), paid (true = not a free tier). To add a provider: add a block and set its key env var. Both packages copy this file in at build time; there are no committed copies.",
   "providers": [
     {
       "name": "groq",
@@ -18,6 +18,10 @@
       "models": [
         "gemini-3.6-flash",
         "gemini-3.5-flash-lite"
+      ],
+      "vision_models": [
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite"
       ]
     },
     {
@@ -28,6 +32,9 @@
         "google/gemma-4-31b-it:free",
         "nvidia/nemotron-3.5-lightning:free",
         "nvidia/nemotron-3-ultra-550b-a55b:free"
+      ],
+      "vision_models": [
+        "google/gemma-4-31b-it:free"
       ]
     },
     {
@@ -36,7 +43,11 @@
       "key_env": "ZAI_API_KEY",
       "models": [
         "glm-4.7-flash",
-        "glm-4.5-flash"
+        "glm-4.5-flash",
+        "glm-4.6v-flash"
+      ],
+      "vision_models": [
+        "glm-4.6v-flash"
       ]
     },
     {
@@ -57,6 +68,9 @@
         "google/gemma-4-31b-it",
         "nvidia/nemotron-3-ultra-550b-a55b",
         "nvidia/nemotron-3.5-lightning-30b-a3b"
+      ],
+      "vision_models": [
+        "google/gemma-4-31b-it"
       ]
     },
     {
@@ -67,6 +81,9 @@
         "coding-glm-5.3-free",
         "gemma-4-31b-it-free",
         "glm-4.7-flash-free"
+      ],
+      "vision_models": [
+        "gemma-4-31b-it-free"
       ]
     },
     {
@@ -112,7 +129,11 @@
       "models": [
         "@cf/openai/gpt-oss-120b",
         "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-        "@cf/zai-org/glm-4.7-flash"
+        "@cf/zai-org/glm-4.7-flash",
+        "@cf/google/gemma-4-26b-a4b-it"
+      ],
+      "vision_models": [
+        "@cf/google/gemma-4-26b-a4b-it"
       ],
       "opt_in": true
     },

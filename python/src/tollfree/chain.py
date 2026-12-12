@@ -14,6 +14,7 @@ class ChainProvider:
     name: str
     base_url: str
     models: Tuple[str, ...]
+    vision_models: Tuple[str, ...] = ()
     api_key: Optional[str] = None
     key_env: str = ""
     headers: Mapping[str, str] = field(default_factory=dict)
@@ -48,6 +49,13 @@ def _spec_models(options, entry):
     return tuple(entry.get("models", ()))
 
 
+def _spec_vision_models(options, entry, models):
+    if options.get("vision_models") is not None:
+        return tuple(options["vision_models"])
+    text_only = set(entry.get("models", ())) - set(entry.get("vision_models", ()))
+    return tuple(model for model in models if model not in text_only)
+
+
 def _spec_key(options, entry, env):
     if options.get("api_key"):
         return options["api_key"], options.get("key_env", "")
@@ -79,6 +87,7 @@ def resolve_provider(spec, env=None):
         name=options["name"],
         base_url=_spec_base_url(options, entry, env),
         models=models,
+        vision_models=_spec_vision_models(options, entry, models),
         api_key=api_key,
         key_env=key_env,
         headers=dict(options.get("headers") or {}),

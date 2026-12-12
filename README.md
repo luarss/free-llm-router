@@ -23,6 +23,8 @@ import { chat } from "tollfree";
 const reply = await chat("Explain the CAP theorem in two sentences.");
 ```
 
+Images work too: pass OpenAI-style `image_url` content parts in `messages`. A request carrying an image only tries the models listed under `vision_models` in [`providers.json`](providers.json), and skips providers that have none.
+
 Set a key for any provider below; providers without a key are skipped. See [python/](python/) and [js/](js/) for custom chains, retries and JSON calls.
 
 ## Providers

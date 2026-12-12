@@ -63,6 +63,15 @@ def test_missing_models_are_pruned_and_reported():
     assert "`alpha`: `a-2`" in check_models.format_report(results, removed)
 
 
+def test_pruned_models_also_leave_vision_models():
+    registry = make_registry()
+    registry["providers"][0]["vision_models"] = ["a-2", "a-3"]
+    results = {"alpha": {"status": "checked", "missing": ["a-2"], "new_free": [], "all_missing": False}}
+    check_models.prune_registry(registry, results)
+    assert registry["providers"][0]["models"] == ["a-1", "a-3"]
+    assert registry["providers"][0]["vision_models"] == ["a-3"]
+
+
 def test_provider_with_every_model_missing_is_left_unchanged():
     registry = make_registry()
     fetch = fake_fetch({"https://gamma.test/v1": ["something-else"]})
