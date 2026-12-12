@@ -212,6 +212,25 @@
                 "nvidia/nemotron-3-ultra-550b-a55b:free"
             ],
             "opt_in": true
+        },
+        {
+            "name": "cohere",
+            "base_url": "https://api.cohere.ai/compatibility/v1",
+            "key_env": "COHERE_API_KEY",
+            "key_env_aliases": [
+                "CO_API_KEY"
+            ],
+            "models": [
+                "command-a-plus-05-2026",
+                "command-a-03-2025",
+                "command-r-08-2024",
+                "command-a-vision-07-2025"
+            ],
+            "vision_models": [
+                "command-a-plus-05-2026",
+                "command-a-vision-07-2025"
+            ],
+            "opt_in": true
         }
     ]
 }
