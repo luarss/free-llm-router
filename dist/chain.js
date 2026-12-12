@@ -20,6 +20,13 @@ function specModels(spec, entry) {
         return [spec.model];
     return [...(entry?.models ?? [])];
 }
+function specVisionModels(spec, entry, models) {
+    if (spec.visionModels)
+        return [...spec.visionModels];
+    const tagged = new Set(entry?.vision_models ?? []);
+    const textOnly = new Set((entry?.models ?? []).filter((model) => !tagged.has(model)));
+    return models.filter((model) => !textOnly.has(model));
+}
 function specKey(spec, entry, env) {
     if (spec.apiKey)
         return { apiKey: spec.apiKey, keyEnv: spec.keyEnv ?? "" };
@@ -45,6 +52,7 @@ function resolveProvider(spec, env = process.env) {
         baseUrl: specBaseUrl(options, entry, env),
         model: models[0],
         models,
+        visionModels: specVisionModels(options, entry, models),
         ...specKey(options, entry, env),
         headers: { ...(options.headers ?? {}) },
         timeoutMs: options.timeoutMs ?? exports.DEFAULT_TIMEOUT_MS,

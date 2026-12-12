@@ -3,6 +3,7 @@ export interface Provider {
     base_url: string;
     key_env: string;
     models: string[];
+    vision_models?: string[];
     key_env_aliases?: string[];
     base_url_env?: string;
     opt_in?: boolean;

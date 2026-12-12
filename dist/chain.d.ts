@@ -6,6 +6,7 @@ export interface ChainSpec {
     name: string;
     model?: string;
     models?: string[];
+    visionModels?: string[];
     baseUrl?: string;
     keyEnv?: string;
     apiKey?: string;
@@ -22,6 +23,7 @@ export interface ChainProvider {
     baseUrl: string;
     model: string;
     models: string[];
+    visionModels: string[];
     apiKey?: string;
     keyEnv: string;
     headers: Record<string, string>;

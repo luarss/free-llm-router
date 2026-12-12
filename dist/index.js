@@ -24,6 +24,7 @@ exports.callJson = callJson;
 const chain_1 = require("./chain");
 const retry_1 = require("./retry");
 const client_1 = require("./client");
+const vision_1 = require("./vision");
 var registry_1 = require("./registry");
 Object.defineProperty(exports, "PROVIDERS", { enumerable: true, get: function () { return registry_1.PROVIDERS; } });
 var probe_1 = require("./probe");
@@ -143,12 +144,17 @@ function reportExhausted(provider, failures, settings) {
     if (last && last.provider === provider.name)
         settings.onExhausted(last);
 }
-async function runProvider(provider, messages, params, settings, failures) {
+async function runProvider(provider, messages, params, settings, failures, needsVision = false) {
     if (!provider.apiKey) {
         failures.push({ provider: provider.name, model: "*", reason: `no key (${provider.keyEnv}) in env`, notice: null });
         return null;
     }
-    for (const model of provider.models) {
+    const models = needsVision ? provider.visionModels : provider.models;
+    if (models.length === 0) {
+        failures.push({ provider: provider.name, model: "*", reason: "no vision model", notice: null });
+        return null;
+    }
+    for (const model of models) {
         let outcome;
         try {
             outcome = await runModel(provider, model, messages, params, settings, failures);
@@ -169,8 +175,9 @@ async function runProvider(provider, messages, params, settings, failures) {
 }
 async function runChain(chain, messages, params, settings) {
     const failures = [];
+    const needsVision = (0, vision_1.hasImage)(messages);
     for (const provider of chain) {
-        const outcome = await runProvider(provider, messages, params, settings, failures);
+        const outcome = await runProvider(provider, messages, params, settings, failures, needsVision);
         if (outcome)
             return { outcome, failures };
     }
