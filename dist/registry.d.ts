@@ -7,6 +7,7 @@ export interface Provider {
     key_env_aliases?: string[];
     base_url_env?: string;
     keyless?: boolean;
+    key_fingerprint_field?: string;
     opt_in?: boolean;
     paid?: boolean;
 }

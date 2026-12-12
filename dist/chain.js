@@ -5,6 +5,7 @@ exports.isUsable = isUsable;
 exports.resolveProvider = resolveProvider;
 exports.buildChain = buildChain;
 exports.defaultChain = defaultChain;
+const node_crypto_1 = require("node:crypto");
 const client_1 = require("./client");
 const registry_1 = require("./registry");
 exports.DEFAULT_TIMEOUT_MS = 60000;
@@ -39,6 +40,14 @@ function specKey(spec, entry, env) {
     const apiKey = candidates.map((name) => envValue(env, name)).find((value) => value !== undefined);
     return { apiKey, keyEnv };
 }
+function keyFingerprint(apiKey) {
+    return (0, node_crypto_1.createHash)("sha256").update(apiKey, "utf8").digest("hex");
+}
+function specExtraBody(spec, entry, apiKey) {
+    const fieldName = entry?.key_fingerprint_field;
+    const derived = fieldName && apiKey ? { [fieldName]: keyFingerprint(apiKey) } : {};
+    return { ...derived, ...(spec.extraBody ?? {}) };
+}
 function specBaseUrl(spec, entry, env) {
     const baseUrl = spec.baseUrl || envValue(env, entry?.base_url_env) || entry?.base_url;
     if (!baseUrl)
@@ -51,17 +60,18 @@ function resolveProvider(spec, env = process.env) {
     const models = specModels(options, entry);
     if (models.length === 0)
         throw new Error(`provider "${options.name}" needs at least one model`);
+    const key = specKey(options, entry, env);
     const provider = {
         name: options.name,
         baseUrl: specBaseUrl(options, entry, env),
         model: models[0],
         models,
         visionModels: specVisionModels(options, entry, models),
-        ...specKey(options, entry, env),
+        ...key,
         keyless: options.keyless ?? entry?.keyless ?? false,
         headers: { ...(options.headers ?? {}) },
         timeoutMs: options.timeoutMs ?? exports.DEFAULT_TIMEOUT_MS,
-        extraBody: { ...(options.extraBody ?? {}) },
+        extraBody: specExtraBody(options, entry, key.apiKey),
         stream: options.stream ?? false,
         maxRetries: options.maxRetries ?? exports.DEFAULT_MAX_RETRIES,
     };
