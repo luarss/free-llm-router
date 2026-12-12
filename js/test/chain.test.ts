@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { createHash } from "node:crypto";
 import { describe, it } from "node:test";
 
 import { PROVIDERS, buildChain, defaultChain, isUsable, resolveProvider } from "../src/index";
@@ -6,7 +7,7 @@ import { PROVIDERS, buildChain, defaultChain, isUsable, resolveProvider } from "
 describe("defaultChain", () => {
   it("excludes opt-in catalog entries", () => {
     const names = defaultChain({}).map((provider) => provider.name);
-    assert.deepEqual(names, ["groq", "google", "openrouter", "zai", "requesty", "aihubmix", "vercel", "meganova", "sealion"]);
+    assert.deepEqual(names, ["groq", "google", "openrouter", "zai", "requesty", "aihubmix", "vercel", "meganova", "sealion", "kado", "inferbase", "hanzo"]);
   });
 });
 
@@ -53,13 +54,14 @@ describe("keyless providers", () => {
     const names = defaultChain({}).map((provider) => provider.name);
     assert.equal(names.includes("ovh"), false);
     assert.equal(names.includes("kilocode"), false);
+    assert.equal(names.includes("aihorde"), false);
   });
 
   it("keeps keyless providers that have no key", () => {
-    const chain = buildChain(["openrouter", "kilocode", "deepseek", "ovh"], {});
+    const chain = buildChain(["openrouter", "kilocode", "deepseek", "ovh", "aihorde"], {});
     assert.deepEqual(
       chain.map((provider) => provider.name),
-      ["kilocode", "ovh"],
+      ["kilocode", "ovh", "aihorde"],
     );
     for (const provider of chain) {
       assert.equal(provider.apiKey, undefined);
@@ -116,5 +118,26 @@ describe("resolveProvider", () => {
     assert.throws(() => resolveProvider({ name: "nowhere", model: "m", apiKey: "k" }, {}));
     const custom = resolveProvider({ name: "local", baseUrl: "http://localhost:1/v1", model: "m", apiKey: "k" }, {});
     assert.equal(custom.apiKey, "k");
+  });
+});
+
+describe("key fingerprint field", () => {
+  const digest = (key: string) => createHash("sha256").update(key, "utf8").digest("hex");
+
+  it("fills the registry field with the key digest", () => {
+    const provider = resolveProvider("kado", { KADO_API_KEY: "sk-one" });
+    assert.deepEqual(provider.extraBody, { safety_identifier: digest("sk-one") });
+    assert.deepEqual(resolveProvider("kado", { KADO_API_KEY: "sk-one" }).extraBody, provider.extraBody);
+    assert.notDeepEqual(resolveProvider("kado", { KADO_API_KEY: "sk-two" }).extraBody, provider.extraBody);
+  });
+
+  it("lets a spec override the derived value", () => {
+    const spec = { name: "kado", extraBody: { safety_identifier: "per-user", other: 1 } };
+    assert.deepEqual(resolveProvider(spec, { KADO_API_KEY: "sk-one" }).extraBody, { safety_identifier: "per-user", other: 1 });
+  });
+
+  it("adds nothing without a key or a registry field", () => {
+    assert.deepEqual(resolveProvider("kado", {}).extraBody, {});
+    assert.deepEqual(resolveProvider("groq", { GROQ_API_KEY: "sk-one" }).extraBody, {});
   });
 });

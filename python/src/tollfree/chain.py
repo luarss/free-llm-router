@@ -1,3 +1,4 @@
+import hashlib
 import os
 from dataclasses import dataclass, field, replace
 from typing import Any, Mapping, Optional, Tuple
@@ -70,6 +71,16 @@ def _spec_key(options, entry, env):
     return key, key_env
 
 
+def _key_fingerprint(api_key):
+    return hashlib.sha256(api_key.encode("utf-8")).hexdigest()
+
+
+def _spec_extra_body(options, entry, api_key):
+    field_name = entry.get("key_fingerprint_field")
+    derived = {field_name: _key_fingerprint(api_key)} if field_name and api_key else {}
+    return {**derived, **(options.get("extra_body") or {})}
+
+
 def _spec_keyless(options, entry):
     if options.get("keyless") is not None:
         return bool(options["keyless"])
@@ -104,7 +115,7 @@ def resolve_provider(spec, env=None):
         keyless=_spec_keyless(options, entry),
         headers=dict(options.get("headers") or {}),
         timeout=float(options.get("timeout") or DEFAULT_TIMEOUT_SECONDS),
-        extra_body=dict(options.get("extra_body") or {}),
+        extra_body=_spec_extra_body(options, entry, api_key),
         stream=bool(options.get("stream", False)),
         max_retries=int(options.get("max_retries", DEFAULT_MAX_RETRIES)),
         http_client=options.get("http_client"),

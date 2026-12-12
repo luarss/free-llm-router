@@ -1,5 +1,5 @@
 {
-  "_comment": "Canonical provider registry — single source of truth for both the PyPI and npm packages. Priority order matters (top = tried first). Every provider speaks the OpenAI-compatible /chat/completions API, so the only per-provider data is base_url, the env var holding the key, and the model list (first model = default). Optional fields: vision_models (the subset of models that accept image input; a request carrying an image only tries these), key_env_aliases (other env vars accepted for the key), base_url_env (env var that overrides base_url), opt_in (true = catalog entry only, never in the default chain; reach it with build_chain/buildChain), keyless (true = works with no key at all: the provider stays in the chain and is called without an Authorization header; if its key env var is set the key is sent as usual, and key_env may be left out when a key should never be used), paid (true = not a free tier). To add a provider: add a block and set its key env var. Both packages copy this file in at build time; there are no committed copies.",
+  "_comment": "Canonical provider registry — single source of truth for both the PyPI and npm packages. Priority order matters (top = tried first). Every provider speaks the OpenAI-compatible /chat/completions API, so the only per-provider data is base_url, the env var holding the key, and the model list (first model = default). Optional fields: vision_models (the subset of models that accept image input; a request carrying an image only tries these), key_env_aliases (other env vars accepted for the key), base_url_env (env var that overrides base_url), opt_in (true = catalog entry only, never in the default chain; reach it with build_chain/buildChain), keyless (true = works with no key at all: the provider stays in the chain and is called without an Authorization header; if its key env var is set the key is sent as usual, and key_env may be left out when a key should never be used), key_fingerprint_field (name of a request-body field that is filled with the SHA-256 hex digest of the API key, for providers that require a stable caller identifier; a value set in a chain spec's extra_body wins), paid (true = not a free tier). To add a provider: add a block and set its key env var. Both packages copy this file in at build time; there are no committed copies.",
   "providers": [
     {
       "name": "groq",
@@ -129,6 +129,45 @@
       ]
     },
     {
+      "name": "kado",
+      "base_url": "https://api.kado.so/v1",
+      "key_env": "KADO_API_KEY",
+      "models": [
+        "kado"
+      ],
+      "vision_models": [
+        "kado"
+      ],
+      "key_fingerprint_field": "safety_identifier"
+    },
+    {
+      "name": "inferbase",
+      "base_url": "https://api.inferbase.ai/v1",
+      "key_env": "INFERBASE_API_KEY",
+      "models": [
+        "openai-gpt-oss-120b",
+        "deepseek-v4-flash",
+        "google-gemma-4-31b-it"
+      ],
+      "vision_models": [
+        "google-gemma-4-31b-it"
+      ]
+    },
+    {
+      "name": "hanzo",
+      "base_url": "https://api.hanzo.ai/v1",
+      "key_env": "HANZO_API_KEY",
+      "models": [
+        "hanzo/zen",
+        "zen-coder",
+        "zen-vl"
+      ],
+      "vision_models": [
+        "zen-vl",
+        "hanzo/zen"
+      ]
+    },
+    {
       "name": "cloudflare",
       "base_url": "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1",
       "base_url_env": "CLOUDFLARE_AI_BASE_URL",
@@ -223,7 +262,13 @@
         "KILO_API_KEY"
       ],
       "models": [
-        "nvidia/nemotron-3-ultra-550b-a55b:free"
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "nvidia/nemotron-3.5-super-vl:free",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+      ],
+      "vision_models": [
+        "nvidia/nemotron-3.5-super-vl:free",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
       ],
       "keyless": true,
       "opt_in": true
@@ -240,6 +285,18 @@
       "vision_models": [
         "Qwen2.5-VL-72B-Instruct",
         "qwen3-vl-30b-a3b"
+      ],
+      "keyless": true,
+      "opt_in": true
+    },
+    {
+      "name": "aihorde",
+      "base_url": "https://oai.aihorde.net/v1",
+      "key_env": "AI_HORDE_API_KEY",
+      "models": [
+        "Qwen/Qwen4-35B-A3B",
+        "Qwen/Qwen3.8-Flash-Next",
+        "koboldcpp/gemma-4-E4B-it"
       ],
       "keyless": true,
       "opt_in": true
