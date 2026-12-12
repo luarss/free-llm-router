@@ -65,7 +65,8 @@
       "models": [
         "openai/gpt-oss-120b",
         "Qwen/Qwen3.8-Flash"
-      ]
+      ],
+      "opt_in": true
     },
     {
       "name": "requesty",
