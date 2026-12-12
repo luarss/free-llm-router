@@ -15,8 +15,8 @@ FREE_MARKERS = (":free", "-free")
 
 
 def resolve_key(entry, env):
-    for name in [entry["key_env"], *entry.get("key_env_aliases", ())]:
-        if env.get(name):
+    for name in [entry.get("key_env"), *entry.get("key_env_aliases", ())]:
+        if name and env.get(name):
             return env[name]
     return None
 
@@ -42,11 +42,19 @@ def parse_model_listing(payload):
     return [record for record in records if isinstance(record, dict) and record.get("id")]
 
 
+def is_usable(entry, api_key):
+    return bool(api_key) or bool(entry.get("keyless"))
+
+
+def request_headers(api_key):
+    headers = {"User-Agent": USER_AGENT}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    return headers
+
+
 def fetch_model_records(base_url, api_key):
-    request = urllib.request.Request(
-        base_url.rstrip("/") + "/models",
-        headers={"Authorization": f"Bearer {api_key}", "User-Agent": USER_AGENT},
-    )
+    request = urllib.request.Request(base_url.rstrip("/") + "/models", headers=request_headers(api_key))
     with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
         return parse_model_listing(json.load(response))
 
@@ -80,8 +88,8 @@ def check_registry(registry, env, fetch=None):
     for entry in registry["providers"]:
         name = entry["name"]
         api_key = resolve_key(entry, env)
-        if not api_key:
-            results[name] = {"status": "skipped", "reason": f"no {entry['key_env']} set"}
+        if not is_usable(entry, api_key):
+            results[name] = {"status": "skipped", "reason": f"no {entry.get('key_env')} set"}
             continue
         try:
             records = fetch(resolve_base_url(entry, env), api_key)

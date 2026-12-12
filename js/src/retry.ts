@@ -34,16 +34,22 @@ export function hintedWaitMs(err: HttpErrorShape, now: number): number | null {
   return null;
 }
 
+function isRateLimit(err: unknown): err is HttpErrorShape {
+  return typeof err === "object" && err !== null && (err as HttpErrorShape).status === 429;
+}
+
+export function rateLimitHintMs(err: unknown, now = Date.now()): number | null {
+  return isRateLimit(err) ? hintedWaitMs(err, now) : null;
+}
+
 export function rateLimitWaitMs(
   err: unknown,
   rateLimitAttempt: number,
   now = Date.now(),
   capMs = RATE_LIMIT_MAX_WAIT_MS,
 ): number | null {
-  if (typeof err !== "object" || err === null) return null;
-  const httpError = err as HttpErrorShape;
-  if (httpError.status !== 429) return null;
-  const hinted = hintedWaitMs(httpError, now);
+  if (!isRateLimit(err)) return null;
+  const hinted = hintedWaitMs(err, now);
   const backoff = RATE_LIMIT_BASE_WAIT_MS * 2 ** (rateLimitAttempt - 1);
   return Math.min(capMs, hinted ?? backoff);
 }

@@ -90,6 +90,35 @@ def test_providers_without_keys_are_skipped_without_requests():
     assert {result["status"] for result in results.values()} == {"skipped"}
 
 
+def make_keyless_registry():
+    registry = make_registry()
+    registry["providers"][0]["keyless"] = True
+    registry["providers"].append({"name": "open", "base_url": "https://open.test/v1", "models": ["o-1", "o-2"], "keyless": True})
+    return registry
+
+
+def test_keyless_providers_are_checked_without_a_key():
+    registry = make_keyless_registry()
+    fetch = fake_fetch({"https://alpha.test/v1": ["a-1", "a-2", "a-3"], "https://open.test/v1": ["o-1"]})
+    results = check_models.check_registry(registry, {}, fetch=fetch)
+    assert fetch.calls == [("https://alpha.test/v1", None), ("https://open.test/v1", None)]
+    assert results["alpha"]["missing"] == []
+    assert results["open"]["missing"] == ["o-2"]
+    assert results["beta"]["status"] == "skipped"
+
+
+def test_keyless_provider_uses_its_key_when_set():
+    registry = make_keyless_registry()
+    fetch = fake_fetch({"https://alpha.test/v1": ["a-1", "a-2", "a-3"], "https://open.test/v1": ["o-1", "o-2"]})
+    check_models.check_registry(registry, {"ALPHA_KEY": "k"}, fetch=fetch)
+    assert ("https://alpha.test/v1", "k") in fetch.calls
+
+
+def test_request_headers_only_carry_authorization_with_a_key():
+    assert "Authorization" not in check_models.request_headers(None)
+    assert check_models.request_headers("k")["Authorization"] == "Bearer k"
+
+
 def test_key_alias_and_base_url_override_are_used():
     registry = make_registry()
     fetch = fake_fetch({"https://beta.test/v1": ["b-1", "b-2"], "https://delta.real/v1": ["d-1"]})
@@ -152,7 +181,7 @@ def test_main_fix_rewrites_registry_in_place(tmp_path, monkeypatch):
 def test_workflow_passes_every_registry_env_var():
     registry = json.loads((REPO_ROOT / "providers.json").read_text(encoding="utf-8"))
     workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
-    names = {entry["key_env"] for entry in registry["providers"]}
+    names = {entry["key_env"] for entry in registry["providers"] if entry.get("key_env")}
     names |= {entry["base_url_env"] for entry in registry["providers"] if entry.get("base_url_env")}
     missing = sorted(name for name in names if f"{name}: ${{{{ secrets.{name} }}}}" not in workflow)
     assert missing == []

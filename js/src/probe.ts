@@ -1,7 +1,7 @@
 /**
  * Probe providers WITHOUT spending completion quota.
  *
- * For each provider that has a key in .env, this:
+ * For each provider that has a key in .env (or needs none), this:
  *   - GET /models          -> verifies the key + auth, lists available models
  *                            (free; does not consume chat/token quota)
  *   - prints any rate-limit headers the provider returns
@@ -9,6 +9,8 @@
  */
 import OpenAI from "openai";
 
+import { ChainProvider, isUsable, resolveProvider } from "./chain";
+import { buildClient } from "./client";
 import { PROVIDERS, Provider } from "./registry";
 
 // Header names providers use to advertise limits/quota. Matched loosely.
@@ -29,20 +31,35 @@ function pad(name: string): string {
   return name.padEnd(12, " ");
 }
 
+function probeTarget(provider: Provider): ChainProvider {
+  return resolveProvider({
+    name: provider.name,
+    baseUrl: provider.base_url,
+    models: provider.models,
+    keyEnv: provider.key_env,
+    keyless: provider.keyless,
+    timeoutMs: TIMEOUT_MS,
+  });
+}
+
+function accessNote(target: ChainProvider): string {
+  return target.apiKey ? "key valid" : "no key needed";
+}
+
 export async function probe(provider: Provider): Promise<void> {
-  const key = process.env[provider.key_env];
   const name = provider.name;
-  if (!key) {
-    console.log(`— ${pad(name)} SKIP  (no ${provider.key_env} in .env)`);
+  const target = probeTarget(provider);
+  if (!isUsable(target)) {
+    console.log(`— ${pad(name)} SKIP  (no ${target.keyEnv} in .env)`);
     return;
   }
 
-  const client = new OpenAI({ apiKey: key, baseURL: provider.base_url, timeout: TIMEOUT_MS, maxRetries: 0 });
+  const client = buildClient(target);
   let headers: Headers;
   try {
     const { data, response } = await client.models.list().withResponse();
     headers = response.headers;
-    console.log(`✔ ${pad(name)} OK    key valid, ${data.data.length} models visible`);
+    console.log(`✔ ${pad(name)} OK    ${accessNote(target)}, ${data.data.length} models visible`);
   } catch (e) {
     reportProbeFailure(name, e);
     return;

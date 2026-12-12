@@ -14,6 +14,7 @@ export interface ChainSpec {
   baseUrl?: string;
   keyEnv?: string;
   apiKey?: string;
+  keyless?: boolean;
   headers?: Record<string, string>;
   timeoutMs?: number;
   extraBody?: Record<string, unknown>;
@@ -31,12 +32,17 @@ export interface ChainProvider {
   visionModels: string[];
   apiKey?: string;
   keyEnv: string;
+  keyless: boolean;
   headers: Record<string, string>;
   timeoutMs: number;
   extraBody: Record<string, unknown>;
   stream: boolean;
   maxRetries: number;
   client?: ChatClient;
+}
+
+export function isUsable(provider: Pick<ChainProvider, "apiKey" | "keyless">): boolean {
+  return Boolean(provider.apiKey) || provider.keyless;
 }
 
 function envValue(env: Env, name: string | undefined): string | undefined {
@@ -83,6 +89,7 @@ export function resolveProvider(spec: string | ChainSpec, env: Env = process.env
     models,
     visionModels: specVisionModels(options, entry, models),
     ...specKey(options, entry, env),
+    keyless: options.keyless ?? entry?.keyless ?? false,
     headers: { ...(options.headers ?? {}) },
     timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     extraBody: { ...(options.extraBody ?? {}) },
@@ -93,12 +100,12 @@ export function resolveProvider(spec: string | ChainSpec, env: Env = process.env
 }
 
 function clientFor(provider: ChainProvider, fetchImpl: FetchLike | undefined): ChatClient | undefined {
-  if (!provider.apiKey) return undefined;
+  if (!isUsable(provider)) return undefined;
   return buildClient({ ...provider, fetch: fetchImpl });
 }
 
 export function buildChain(specs: Array<string | ChainSpec>, env: Env = process.env): ChainProvider[] {
-  return specs.map((spec) => resolveProvider(spec, env)).filter((provider) => provider.apiKey);
+  return specs.map((spec) => resolveProvider(spec, env)).filter(isUsable);
 }
 
 export function defaultChain(env: Env = process.env): ChainProvider[] {

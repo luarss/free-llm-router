@@ -7,6 +7,10 @@ import { completion, httpError, rawBody, scriptedFetch } from "./fakes";
 function withFetch(fetch: FetchLike) {
   return resolveProvider({ name: "openrouter", apiKey: "k", headers: { "X-Title": "app" }, extraBody: { a: 1 }, fetch }, {});
 }
+function keylessWithFetch(fetch: FetchLike, apiKey?: string) {
+  const spec = { name: "local", baseUrl: "https://local.test/v1", model: "m", keyless: true, headers: { "X-Title": "app" } };
+  return resolveProvider({ ...spec, apiKey, fetch }, {});
+}
 const messages = [{ role: "user", content: "hi" }];
 
 describe("complete", () => {
@@ -59,6 +63,29 @@ describe("complete", () => {
     assert.equal(calls[0].headers.authorization, "Bearer k");
     assert.equal(calls[0].headers["x-title"], "app");
     assert.deepEqual(calls[0].body, { model: "m", messages, a: 1, max_tokens: 10 });
+  });
+
+  it("sends no authorization header for a keyless provider", async () => {
+    const { fetchImpl, calls } = scriptedFetch([completion("ok")]);
+    const result = await complete(keylessWithFetch(fetchImpl), "m", messages, {});
+    assert.equal(result.text, "ok");
+    assert.equal("authorization" in calls[0].headers, false);
+    assert.equal(calls[0].headers["x-title"], "app");
+    assert.deepEqual(calls[0].body, { model: "m", messages });
+  });
+
+  it("sends the key of a keyless provider that has one", async () => {
+    const { fetchImpl, calls } = scriptedFetch([completion("ok")]);
+    await complete(keylessWithFetch(fetchImpl, "k"), "m", messages, {});
+    assert.equal(calls[0].headers.authorization, "Bearer k");
+  });
+
+  it("sends no authorization header for a keyless registry provider", async () => {
+    const { fetchImpl, calls } = scriptedFetch([completion("ok")]);
+    const provider = resolveProvider({ name: "kilocode", fetch: fetchImpl }, {});
+    await complete(provider, provider.model, messages, {});
+    assert.equal(calls[0].url, "https://api.kilo.ai/api/gateway/chat/completions");
+    assert.equal("authorization" in calls[0].headers, false);
   });
 
   it("accepts multimodal content parts", async () => {

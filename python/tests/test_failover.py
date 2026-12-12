@@ -12,6 +12,9 @@ Status handling:
 
 import pytest
 
+from fakes import RoutedTransport, completion, scripted_provider
+
+from tollfree import AllProvidersFailed, chat
 from tollfree.chain import default_chain
 
 DEFAULT_CHAIN = default_chain(env={})
@@ -88,3 +91,29 @@ def test_priority_order_matches_registry(router_sim):
     # sanity: the first provider tried is the first in providers.json
     status, provider, _, _ = router_sim({})
     assert provider == DEFAULT_CHAIN[0].name
+
+
+def keyless_chain(outcomes_by_host):
+    transport = RoutedTransport(outcomes_by_host)
+    specs = [
+        {"name": "groq"},
+        {"name": "local", "base_url": "https://local.test/v1", "model": "m", "keyless": True},
+    ]
+    return [scripted_provider(spec, transport, env={}) for spec in specs], transport
+
+
+def test_keyless_provider_is_attempted_when_no_keys_are_set():
+    providers, transport = keyless_chain({"local": [completion("hello")]})
+    result = chat("ping", providers=providers, return_result=True)
+    assert (result.provider, result.model, result.text) == ("local", "m", "hello")
+    assert result.errors == ["groq/*: no key (GROQ_API_KEY) in env"]
+    assert transport.hosts == ["local"]
+
+
+def test_failing_keyless_provider_is_reported_like_any_other():
+    providers, transport = keyless_chain({"local": [500]})
+    with pytest.raises(AllProvidersFailed) as raised:
+        chat("ping", providers=providers)
+    assert raised.value.errors[0] == "groq/*: no key (GROQ_API_KEY) in env"
+    assert raised.value.errors[1].startswith("local/m: HTTP 500")
+    assert transport.hosts == ["local"]

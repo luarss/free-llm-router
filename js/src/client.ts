@@ -37,6 +37,7 @@ export interface ChatResult {
 const AUTH_FAILURE_STATUSES = new Set([401, 403]);
 const TRANSIENT_STATUSES = new Set([408, 409, 429]);
 const ERROR_BODY_CHARS = 500;
+const UNSENT_API_KEY = "keyless";
 
 export class ProviderError extends Error {
   readonly status?: number;
@@ -68,11 +69,16 @@ interface ClientSettings {
   fetch?: FetchLike;
 }
 
-export function buildClient(settings: ClientSettings): ChatClient {
+function defaultHeaders(settings: ClientSettings): Record<string, string | null> {
+  if (settings.apiKey) return settings.headers;
+  return { Authorization: null, ...settings.headers };
+}
+
+export function buildClient(settings: ClientSettings): OpenAI {
   return new OpenAI({
-    apiKey: settings.apiKey,
+    apiKey: settings.apiKey || UNSENT_API_KEY,
     baseURL: settings.baseUrl,
-    defaultHeaders: settings.headers,
+    defaultHeaders: defaultHeaders(settings),
     timeout: settings.timeoutMs,
     maxRetries: settings.maxRetries,
     fetch: settings.fetch,
