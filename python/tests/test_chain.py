@@ -1,3 +1,5 @@
+import hashlib
+
 import pytest
 
 from tollfree import PROVIDERS, build_chain, default_chain, resolve_provider
@@ -5,8 +7,8 @@ from tollfree import PROVIDERS, build_chain, default_chain, resolve_provider
 
 def test_default_chain_excludes_opt_in_catalog_entries():
     names = [provider.name for provider in default_chain(env={})]
-    assert names == ["groq", "google", "openrouter", "zai", "requesty", "aihubmix", "vercel", "meganova", "sealion", "inferbase", "hanzo"]
-    assert not {"cloudflare", "cerebras", "mistral", "deepseek", "mimo", "nvidia", "ollama", "kilocode", "ovh", "aihorde", "kado", "runcrate", "cohere"} & set(names)
+    assert names == ["groq", "google", "openrouter", "zai", "requesty", "aihubmix", "vercel", "meganova", "sealion", "kado", "inferbase", "hanzo"]
+    assert not {"cloudflare", "cerebras", "mistral", "deepseek", "mimo", "nvidia", "ollama", "kilocode", "ovh", "aihorde", "runcrate", "cohere"} & set(names)
 
 
 def test_build_chain_keeps_caller_order_and_drops_missing_keys():
@@ -100,3 +102,21 @@ def test_spec_can_mark_a_self_hosted_endpoint_keyless():
 
 def test_spec_can_require_a_key_for_a_keyless_registry_entry():
     assert build_chain([{"name": "kilocode", "keyless": False}], env={}) == []
+
+
+def test_key_fingerprint_field_is_filled_with_the_key_digest():
+    provider = resolve_provider("kado", env={"KADO_API_KEY": "sk-one"})
+    assert provider.extra_body == {"safety_identifier": hashlib.sha256(b"sk-one").hexdigest()}
+    assert resolve_provider("kado", env={"KADO_API_KEY": "sk-one"}).extra_body == provider.extra_body
+    assert resolve_provider("kado", env={"KADO_API_KEY": "sk-two"}).extra_body != provider.extra_body
+
+
+def test_spec_extra_body_overrides_the_key_fingerprint():
+    spec = {"name": "kado", "extra_body": {"safety_identifier": "per-user", "other": 1}}
+    provider = resolve_provider(spec, env={"KADO_API_KEY": "sk-one"})
+    assert provider.extra_body == {"safety_identifier": "per-user", "other": 1}
+
+
+def test_no_key_fingerprint_without_a_key_or_a_registry_field():
+    assert resolve_provider("kado", env={}).extra_body == {}
+    assert resolve_provider("groq", env={"GROQ_API_KEY": "sk-one"}).extra_body == {}

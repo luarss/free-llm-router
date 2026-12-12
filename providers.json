@@ -1,5 +1,5 @@
 {
-  "_comment": "Canonical provider registry — single source of truth for both the PyPI and npm packages. Priority order matters (top = tried first). Every provider speaks the OpenAI-compatible /chat/completions API, so the only per-provider data is base_url, the env var holding the key, and the model list (first model = default). Optional fields: vision_models (the subset of models that accept image input; a request carrying an image only tries these), key_env_aliases (other env vars accepted for the key), base_url_env (env var that overrides base_url), opt_in (true = catalog entry only, never in the default chain; reach it with build_chain/buildChain), keyless (true = works with no key at all: the provider stays in the chain and is called without an Authorization header; if its key env var is set the key is sent as usual, and key_env may be left out when a key should never be used), paid (true = not a free tier). To add a provider: add a block and set its key env var. Both packages copy this file in at build time; there are no committed copies.",
+  "_comment": "Canonical provider registry — single source of truth for both the PyPI and npm packages. Priority order matters (top = tried first). Every provider speaks the OpenAI-compatible /chat/completions API, so the only per-provider data is base_url, the env var holding the key, and the model list (first model = default). Optional fields: vision_models (the subset of models that accept image input; a request carrying an image only tries these), key_env_aliases (other env vars accepted for the key), base_url_env (env var that overrides base_url), opt_in (true = catalog entry only, never in the default chain; reach it with build_chain/buildChain), keyless (true = works with no key at all: the provider stays in the chain and is called without an Authorization header; if its key env var is set the key is sent as usual, and key_env may be left out when a key should never be used), key_fingerprint_field (name of a request-body field that is filled with the SHA-256 hex digest of the API key, for providers that require a stable caller identifier; a value set in a chain spec's extra_body wins), paid (true = not a free tier). To add a provider: add a block and set its key env var. Both packages copy this file in at build time; there are no committed copies.",
   "providers": [
     {
       "name": "groq",
@@ -127,6 +127,18 @@
         "aisingapore/Qwen-SEA-LION-v4.5-27B-IT",
         "aisingapore/Llama-SEA-LION-v3.5-70B-R"
       ]
+    },
+    {
+      "name": "kado",
+      "base_url": "https://api.kado.so/v1",
+      "key_env": "KADO_API_KEY",
+      "models": [
+        "kado"
+      ],
+      "vision_models": [
+        "kado"
+      ],
+      "key_fingerprint_field": "safety_identifier"
     },
     {
       "name": "inferbase",
@@ -287,18 +299,6 @@
         "koboldcpp/gemma-4-E4B-it"
       ],
       "keyless": true,
-      "opt_in": true
-    },
-    {
-      "name": "kado",
-      "base_url": "https://api.kado.so/v1",
-      "key_env": "KADO_API_KEY",
-      "models": [
-        "kado"
-      ],
-      "vision_models": [
-        "kado"
-      ],
       "opt_in": true
     },
     {

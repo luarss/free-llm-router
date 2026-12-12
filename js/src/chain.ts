@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { ChatClient, FetchLike, buildClient } from "./client";
 import { PROVIDERS, Provider, findEntry } from "./registry";
 
@@ -71,6 +73,16 @@ function specKey(spec: ChainSpec, entry: Provider | undefined, env: Env): { apiK
   return { apiKey, keyEnv };
 }
 
+function keyFingerprint(apiKey: string): string {
+  return createHash("sha256").update(apiKey, "utf8").digest("hex");
+}
+
+function specExtraBody(spec: ChainSpec, entry: Provider | undefined, apiKey: string | undefined): Record<string, unknown> {
+  const fieldName = entry?.key_fingerprint_field;
+  const derived = fieldName && apiKey ? { [fieldName]: keyFingerprint(apiKey) } : {};
+  return { ...derived, ...(spec.extraBody ?? {}) };
+}
+
 function specBaseUrl(spec: ChainSpec, entry: Provider | undefined, env: Env): string {
   const baseUrl = spec.baseUrl || envValue(env, entry?.base_url_env) || entry?.base_url;
   if (!baseUrl) throw new Error(`unknown provider "${spec.name}": pass baseUrl`);
@@ -82,17 +94,18 @@ export function resolveProvider(spec: string | ChainSpec, env: Env = process.env
   const entry = findEntry(options.name);
   const models = specModels(options, entry);
   if (models.length === 0) throw new Error(`provider "${options.name}" needs at least one model`);
+  const key = specKey(options, entry, env);
   const provider: ChainProvider = {
     name: options.name,
     baseUrl: specBaseUrl(options, entry, env),
     model: models[0],
     models,
     visionModels: specVisionModels(options, entry, models),
-    ...specKey(options, entry, env),
+    ...key,
     keyless: options.keyless ?? entry?.keyless ?? false,
     headers: { ...(options.headers ?? {}) },
     timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-    extraBody: { ...(options.extraBody ?? {}) },
+    extraBody: specExtraBody(options, entry, key.apiKey),
     stream: options.stream ?? false,
     maxRetries: options.maxRetries ?? DEFAULT_MAX_RETRIES,
   };
