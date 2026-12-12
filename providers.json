@@ -121,6 +121,19 @@
       ]
     },
     {
+      "name": "vaaya",
+      "base_url": "https://vaaya.ai/api/llm/v1",
+      "key_env": "VAAYA_API_KEY",
+      "models": [
+        "openai/gpt-oss-120b:free",
+        "deepseek/deepseek-v4-flash:free",
+        "google/gemma-4-26b-a4b-it:free"
+      ],
+      "vision_models": [
+        "google/gemma-4-26b-a4b-it:free"
+      ]
+    },
+    {
       "name": "cloudflare",
       "base_url": "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1",
       "base_url_env": "CLOUDFLARE_AI_BASE_URL",

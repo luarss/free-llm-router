@@ -37,6 +37,7 @@ jobs:
           MEGANOVA_API_KEY: ${{ secrets.MEGANOVA_API_KEY }}
           SEA_LION_API_KEY: ${{ secrets.SEA_LION_API_KEY }}
           SEALION_API_KEY: ${{ secrets.SEALION_API_KEY }}
+          VAAYA_API_KEY: ${{ secrets.VAAYA_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_AI_BASE_URL: ${{ secrets.CLOUDFLARE_AI_BASE_URL }}
           CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}

@@ -5,7 +5,7 @@ from tollfree import build_chain, default_chain, resolve_provider
 
 def test_default_chain_excludes_opt_in_catalog_entries():
     names = [provider.name for provider in default_chain(env={})]
-    assert names == ["groq", "google", "openrouter", "zai", "runcrate", "requesty", "aihubmix", "vercel", "meganova", "sealion"]
+    assert names == ["groq", "google", "openrouter", "zai", "runcrate", "requesty", "aihubmix", "vercel", "meganova", "sealion", "vaaya"]
     assert not {"cloudflare", "cerebras", "mistral", "deepseek", "mimo", "nvidia", "ollama", "kilocode"} & set(names)
 
 

@@ -43,6 +43,7 @@ Tried in this order:
 | Vercel AI Gateway | `AI_GATEWAY_API_KEY` | https://vercel.com/ai-gateway |
 | MegaNova | `MEGANOVA_API_KEY` | https://meganova.ai |
 | SEA-LION | `SEA_LION_API_KEY` | https://playground.sea-lion.ai |
+| Vaaya | `VAAYA_API_KEY` | https://vaaya.ai/free-llm-api/key |
 
 Opt-in (only used when named in `build_chain` / `buildChain`):
 
