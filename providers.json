@@ -104,7 +104,6 @@
       "base_url": "https://api.meganova.ai/v1",
       "key_env": "MEGANOVA_API_KEY",
       "models": [
-        "zai-org/GLM-4.7-Flash",
         "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
         "meganova-ai/manta-flash-1.0"
       ]
