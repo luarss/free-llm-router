@@ -20,6 +20,7 @@
 import { ChainProvider, defaultChain } from "./chain";
 import { RATE_LIMIT_MAX_WAIT_MS, rateLimitWaitMs } from "./retry";
 import { ChatResult, Message, ProviderError, complete } from "./client";
+import { hasImage } from "./vision";
 
 export { PROVIDERS, Provider } from "./registry";
 export { probe, probeAll } from "./probe";
@@ -217,12 +218,18 @@ async function runProvider<T>(
   params: Record<string, unknown>,
   settings: Settings<T>,
   failures: Failure[],
+  needsVision = false,
 ): Promise<Outcome<T> | null> {
   if (!provider.apiKey) {
     failures.push({ provider: provider.name, model: "*", reason: `no key (${provider.keyEnv}) in env`, notice: null });
     return null;
   }
-  for (const model of provider.models) {
+  const models = needsVision ? provider.visionModels : provider.models;
+  if (models.length === 0) {
+    failures.push({ provider: provider.name, model: "*", reason: "no vision model", notice: null });
+    return null;
+  }
+  for (const model of models) {
     let outcome: Outcome<T> | null;
     try {
       outcome = await runModel(provider, model, messages, params, settings, failures);
@@ -247,8 +254,9 @@ async function runChain<T>(
   settings: Settings<T>,
 ): Promise<{ outcome: Outcome<T> | null; failures: Failure[] }> {
   const failures: Failure[] = [];
+  const needsVision = hasImage(messages);
   for (const provider of chain) {
-    const outcome = await runProvider(provider, messages, params, settings, failures);
+    const outcome = await runProvider(provider, messages, params, settings, failures, needsVision);
     if (outcome) return { outcome, failures };
   }
   return { outcome: null, failures };

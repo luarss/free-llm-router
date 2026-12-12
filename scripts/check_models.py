@@ -99,6 +99,8 @@ def prune_registry(registry, results):
         if result.get("status") != "checked" or result["all_missing"] or not result["missing"]:
             continue
         entry["models"] = [model for model in entry["models"] if model not in result["missing"]]
+        if "vision_models" in entry:
+            entry["vision_models"] = [model for model in entry["vision_models"] if model in entry["models"]]
         removed[entry["name"]] = result["missing"]
     return removed
 
