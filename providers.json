@@ -129,20 +129,15 @@
       ]
     },
     {
-      "name": "kado",
-      "base_url": "https://api.kado.so/v1",
-      "key_env": "KADO_API_KEY",
-      "models": [
-        "kado"
-      ]
-    },
-    {
       "name": "inferbase",
       "base_url": "https://api.inferbase.ai/v1",
       "key_env": "INFERBASE_API_KEY",
       "models": [
         "openai-gpt-oss-120b",
         "deepseek-v4-flash",
+        "google-gemma-4-31b-it"
+      ],
+      "vision_models": [
         "google-gemma-4-31b-it"
       ]
     },
@@ -292,6 +287,18 @@
         "koboldcpp/gemma-4-E4B-it"
       ],
       "keyless": true,
+      "opt_in": true
+    },
+    {
+      "name": "kado",
+      "base_url": "https://api.kado.so/v1",
+      "key_env": "KADO_API_KEY",
+      "models": [
+        "kado"
+      ],
+      "vision_models": [
+        "kado"
+      ],
       "opt_in": true
     },
     {

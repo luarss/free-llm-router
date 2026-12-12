@@ -42,7 +42,6 @@ Tried in this order:
 | Vercel AI Gateway | `AI_GATEWAY_API_KEY` | https://vercel.com/ai-gateway |
 | MegaNova | `MEGANOVA_API_KEY` | https://meganova.ai |
 | SEA-LION | `SEA_LION_API_KEY` | https://playground.sea-lion.ai |
-| Kado | `KADO_API_KEY` | https://kado.so |
 | Inferbase | `INFERBASE_API_KEY` | https://inferbase.ai |
 | Hanzo | `HANZO_API_KEY` | https://platform.hanzo.ai/api-keys |
 
@@ -55,6 +54,7 @@ Opt-in (only used when named in `build_chain` / `buildChain`):
 | Kilo | none needed (`KILOCODE_API_KEY` optional) | https://kilo.ai | free models; keyless is rate-limited per IP |
 | OVH AI Endpoints | none needed | https://endpoints.ai.cloud.ovh.net | keyless only: a key makes it pay-as-you-go. Documented anonymous limit is 2 requests/minute per IP per model; in December 2026 the API enforced 1 request per model per year |
 | AI Horde | none needed (`AI_HORDE_API_KEY` optional) | https://aihorde.net/register | volunteer-run queue: anonymous requests have the lowest priority, and the model list changes with the workers online |
+| Kado | `KADO_API_KEY` | https://kado.so | every request needs a stable `safety_identifier` for your end user: pass `extra_body: {"safety_identifier": ...}` in the chain spec |
 | Runcrate | `RUNCRATE_API_KEY` | https://runcrate.ai | free requests were paused in December 2026 |
 | Cohere | `COHERE_API_KEY` | https://dashboard.cohere.com/api-keys | trial key: 1,000 calls/month, non-commercial |
 | Cerebras | `CEREBRAS_API_KEY` | https://cloud.cerebras.ai | paid |
