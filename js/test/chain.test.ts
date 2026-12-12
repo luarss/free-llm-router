@@ -6,7 +6,7 @@ import { PROVIDERS, buildChain, defaultChain, isUsable, resolveProvider } from "
 describe("defaultChain", () => {
   it("excludes opt-in catalog entries", () => {
     const names = defaultChain({}).map((provider) => provider.name);
-    assert.deepEqual(names, ["groq", "google", "openrouter", "zai", "runcrate", "requesty", "aihubmix", "vercel", "meganova", "sealion"]);
+    assert.deepEqual(names, ["groq", "google", "openrouter", "zai", "requesty", "aihubmix", "vercel", "meganova", "sealion"]);
   });
 });
 
