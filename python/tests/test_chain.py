@@ -1,12 +1,12 @@
 import pytest
 
-from tollfree import build_chain, default_chain, resolve_provider
+from tollfree import PROVIDERS, build_chain, default_chain, resolve_provider
 
 
 def test_default_chain_excludes_opt_in_catalog_entries():
     names = [provider.name for provider in default_chain(env={})]
     assert names == ["groq", "google", "openrouter", "zai", "runcrate", "requesty", "aihubmix", "vercel", "meganova", "sealion"]
-    assert not {"cloudflare", "cerebras", "mistral", "deepseek", "mimo", "nvidia", "ollama", "kilocode"} & set(names)
+    assert not {"cloudflare", "cerebras", "mistral", "deepseek", "mimo", "nvidia", "ollama", "kilocode", "ovh"} & set(names)
 
 
 def test_build_chain_keeps_caller_order_and_drops_missing_keys():
@@ -57,3 +57,46 @@ def test_custom_provider_needs_base_url():
 
 def test_empty_env_value_counts_as_missing():
     assert build_chain(["deepseek"], env={"DEEPSEEK_API_KEY": ""}) == []
+
+
+def test_registry_entries_name_a_key_or_are_keyless():
+    for entry in PROVIDERS:
+        assert entry.get("key_env") or entry.get("keyless"), entry["name"]
+
+
+def test_build_chain_keeps_keyless_providers_without_a_key():
+    chain = build_chain(["openrouter", "kilocode", "deepseek", "ovh"], env={})
+    assert [provider.name for provider in chain] == ["kilocode", "ovh"]
+    for provider in chain:
+        assert provider.api_key is None
+        assert provider.keyless and provider.usable
+        assert provider.client is not None
+
+
+def test_keyed_provider_without_a_key_is_not_usable():
+    provider = resolve_provider("openrouter", env={})
+    assert not provider.keyless
+    assert not provider.usable
+    assert provider.client is None
+
+
+def test_keyless_provider_uses_a_key_when_one_is_set():
+    assert resolve_provider("kilocode", env={"KILOCODE_API_KEY": "primary"}).api_key == "primary"
+    assert resolve_provider("kilocode", env={"KILO_API_KEY": "alias"}).api_key == "alias"
+
+
+def test_keyless_only_provider_has_no_key_env():
+    provider = resolve_provider("ovh", env={"OVH_API_KEY": "ignored"})
+    assert (provider.key_env, provider.api_key) == ("", None)
+    assert resolve_provider({"name": "ovh", "api_key": "explicit"}, env={}).api_key == "explicit"
+
+
+def test_spec_can_mark_a_self_hosted_endpoint_keyless():
+    spec = {"name": "local", "base_url": "http://localhost:1/v1", "model": "m"}
+    assert build_chain([spec], env={}) == []
+    [provider] = build_chain([{**spec, "keyless": True}], env={})
+    assert provider.usable and provider.api_key is None
+
+
+def test_spec_can_require_a_key_for_a_keyless_registry_entry():
+    assert build_chain([{"name": "kilocode", "keyless": False}], env={}) == []

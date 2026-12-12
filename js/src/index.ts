@@ -17,14 +17,14 @@
  *   // meta -> { provider: "groq", model: "llama-3.3-70b-versatile" }
  */
 
-import { ChainProvider, defaultChain } from "./chain";
+import { ChainProvider, defaultChain, isUsable } from "./chain";
 import { RATE_LIMIT_MAX_WAIT_MS, rateLimitWaitMs } from "./retry";
 import { ChatResult, Message, ProviderError, complete } from "./client";
 import { hasImage } from "./vision";
 
 export { PROVIDERS, Provider } from "./registry";
 export { probe, probeAll } from "./probe";
-export { ChainProvider, ChainSpec, Env, buildChain, defaultChain, resolveProvider } from "./chain";
+export { ChainProvider, ChainSpec, Env, buildChain, defaultChain, isUsable, resolveProvider } from "./chain";
 export { rateLimitWaitMs, RATE_LIMIT_BASE_WAIT_MS, RATE_LIMIT_MAX_WAIT_MS } from "./retry";
 export { ChatClient, ChatResult, ContentPart, FetchLike, Message, ProviderError, Usage, buildClient, complete } from "./client";
 
@@ -220,7 +220,7 @@ async function runProvider<T>(
   failures: Failure[],
   needsVision = false,
 ): Promise<Outcome<T> | null> {
-  if (!provider.apiKey) {
+  if (!isUsable(provider)) {
     failures.push({ provider: provider.name, model: "*", reason: `no key (${provider.keyEnv}) in env`, notice: null });
     return null;
   }

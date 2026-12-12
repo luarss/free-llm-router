@@ -6,6 +6,7 @@ import openai
 AUTH_FAILURE_STATUSES = frozenset({401, 403})
 TRANSIENT_STATUSES = frozenset({408, 409, 429})
 ERROR_BODY_CHARS = 500
+UNSENT_API_KEY = "keyless"
 
 
 class ProviderError(Exception):
@@ -37,9 +38,15 @@ class ChatResult:
     errors: List[str] = field(default_factory=list)
 
 
+def auth_headers(provider):
+    if provider.api_key:
+        return {}
+    return {"Authorization": openai.Omit()}
+
+
 def build_client(provider):
     return openai.OpenAI(
-        api_key=provider.api_key,
+        api_key=provider.api_key or UNSENT_API_KEY,
         base_url=provider.base_url,
         timeout=provider.timeout,
         max_retries=provider.max_retries,
@@ -55,6 +62,9 @@ def _request(provider, model, messages, params):
     extra_body = {**provider.extra_body, **(params.get("extra_body") or {})}
     if extra_body:
         request["extra_body"] = extra_body
+    extra_headers = {**auth_headers(provider), **(params.get("extra_headers") or {})}
+    if extra_headers:
+        request["extra_headers"] = extra_headers
     return request
 
 

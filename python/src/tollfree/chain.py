@@ -17,6 +17,7 @@ class ChainProvider:
     vision_models: Tuple[str, ...] = ()
     api_key: Optional[str] = None
     key_env: str = ""
+    keyless: bool = False
     headers: Mapping[str, str] = field(default_factory=dict)
     timeout: float = DEFAULT_TIMEOUT_SECONDS
     extra_body: Mapping[str, object] = field(default_factory=dict)
@@ -28,6 +29,10 @@ class ChainProvider:
     @property
     def model(self):
         return self.models[0]
+
+    @property
+    def usable(self):
+        return bool(self.api_key) or self.keyless
 
 
 def _env_value(env, name):
@@ -65,6 +70,12 @@ def _spec_key(options, entry, env):
     return key, key_env
 
 
+def _spec_keyless(options, entry):
+    if options.get("keyless") is not None:
+        return bool(options["keyless"])
+    return bool(entry.get("keyless", False))
+
+
 def _spec_base_url(options, entry, env):
     base_url = (
         options.get("base_url")
@@ -90,6 +101,7 @@ def resolve_provider(spec, env=None):
         vision_models=_spec_vision_models(options, entry, models),
         api_key=api_key,
         key_env=key_env,
+        keyless=_spec_keyless(options, entry),
         headers=dict(options.get("headers") or {}),
         timeout=float(options.get("timeout") or DEFAULT_TIMEOUT_SECONDS),
         extra_body=dict(options.get("extra_body") or {}),
@@ -102,14 +114,14 @@ def resolve_provider(spec, env=None):
 
 
 def _with_client(provider):
-    if provider.client is not None or not provider.api_key:
+    if provider.client is not None or not provider.usable:
         return provider
     return replace(provider, client=build_client(provider))
 
 
 def build_chain(specs, env=None):
     providers = [resolve_provider(spec, env) for spec in specs]
-    return [provider for provider in providers if provider.api_key]
+    return [provider for provider in providers if provider.usable]
 
 
 def default_chain(env=None):

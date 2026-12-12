@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 
-import { buildChain, defaultChain, resolveProvider } from "../src/index";
+import { PROVIDERS, buildChain, defaultChain, isUsable, resolveProvider } from "../src/index";
 
 describe("defaultChain", () => {
   it("excludes opt-in catalog entries", () => {
@@ -41,6 +41,63 @@ describe("buildChain", () => {
 
   it("treats empty env values as missing", () => {
     assert.deepEqual(buildChain(["deepseek"], { DEEPSEEK_API_KEY: "" }), []);
+  });
+});
+
+describe("keyless providers", () => {
+  it("gives every registry entry a key env var or marks it keyless", () => {
+    for (const entry of PROVIDERS) assert.ok(entry.key_env || entry.keyless, entry.name);
+  });
+
+  it("keeps opt-in keyless entries out of the default chain", () => {
+    const names = defaultChain({}).map((provider) => provider.name);
+    assert.equal(names.includes("ovh"), false);
+    assert.equal(names.includes("kilocode"), false);
+  });
+
+  it("keeps keyless providers that have no key", () => {
+    const chain = buildChain(["openrouter", "kilocode", "deepseek", "ovh"], {});
+    assert.deepEqual(
+      chain.map((provider) => provider.name),
+      ["kilocode", "ovh"],
+    );
+    for (const provider of chain) {
+      assert.equal(provider.apiKey, undefined);
+      assert.equal(provider.keyless, true);
+      assert.equal(isUsable(provider), true);
+      assert.ok(provider.client);
+    }
+  });
+
+  it("leaves a keyed provider without a key unusable", () => {
+    const provider = resolveProvider("openrouter", {});
+    assert.equal(provider.keyless, false);
+    assert.equal(isUsable(provider), false);
+    assert.equal(provider.client, undefined);
+  });
+
+  it("uses a key when one is set", () => {
+    assert.equal(resolveProvider("kilocode", { KILOCODE_API_KEY: "primary" }).apiKey, "primary");
+    assert.equal(resolveProvider("kilocode", { KILO_API_KEY: "alias" }).apiKey, "alias");
+  });
+
+  it("gives a keyless-only provider no key env var", () => {
+    const provider = resolveProvider("ovh", { OVH_API_KEY: "ignored" });
+    assert.equal(provider.keyEnv, "");
+    assert.equal(provider.apiKey, undefined);
+    assert.equal(resolveProvider({ name: "ovh", apiKey: "explicit" }, {}).apiKey, "explicit");
+  });
+
+  it("lets a spec mark a self-hosted endpoint keyless", () => {
+    const spec = { name: "local", baseUrl: "http://localhost:1/v1", model: "m" };
+    assert.deepEqual(buildChain([spec], {}), []);
+    const [provider] = buildChain([{ ...spec, keyless: true }], {});
+    assert.equal(isUsable(provider), true);
+    assert.equal(provider.apiKey, undefined);
+  });
+
+  it("lets a spec require a key for a keyless registry entry", () => {
+    assert.deepEqual(buildChain([{ name: "kilocode", keyless: false }], {}), []);
   });
 });
 

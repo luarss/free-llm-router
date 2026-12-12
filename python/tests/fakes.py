@@ -90,5 +90,5 @@ class RoutedTransport(ScriptedTransport):
         return queue.pop(0) if len(queue) > 1 else queue[0]
 
 
-def scripted_provider(spec, transport):
-    return resolve_provider({**spec, "http_client": transport.http_client()})
+def scripted_provider(spec, transport, env=None):
+    return resolve_provider({**spec, "http_client": transport.http_client()}, env=env)

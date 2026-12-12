@@ -7,6 +7,9 @@ MESSAGES = [{"role": "user", "content": "hi"}]
 SPEC = {"name": "openrouter", "api_key": "k", "headers": {"X-Title": "app"}, "timeout": 120, "extra_body": {"a": 1}}
 
 
+KEYLESS_SPEC = {"name": "local", "base_url": "https://local.test/v1", "model": "m", "keyless": True}
+
+
 def provider_with(outcomes, **overrides):
     transport = ScriptedTransport(outcomes)
     return scripted_provider({**SPEC, **overrides}, transport), transport
@@ -107,3 +110,30 @@ def test_streaming_passes_the_sdk_stream_through():
     assert result.text is None
     assert "".join(chunk.choices[0].delta.content or "" for chunk in result.response) == "Hello"
     assert transport.calls[0]["json"]["stream"] is True
+
+
+def test_keyless_provider_sends_no_authorization_header():
+    transport = ScriptedTransport([completion("ok")])
+    provider = scripted_provider({**KEYLESS_SPEC, "headers": {"X-Title": "app"}}, transport, env={})
+    result = complete(provider, "m", MESSAGES, extra_headers={"X-Trace": "t"})
+    [call] = transport.calls
+    assert result.text == "ok"
+    assert "authorization" not in call["headers"]
+    assert (call["headers"]["x-title"], call["headers"]["x-trace"]) == ("app", "t")
+    assert call["json"] == {"model": "m", "messages": MESSAGES}
+
+
+def test_keyless_provider_sends_its_key_when_it_has_one():
+    transport = ScriptedTransport([completion("ok")])
+    provider = scripted_provider({**KEYLESS_SPEC, "api_key": "k"}, transport, env={})
+    complete(provider, "m", MESSAGES)
+    assert transport.calls[0]["headers"]["authorization"] == "Bearer k"
+
+
+def test_registry_keyless_provider_sends_no_authorization_header():
+    transport = ScriptedTransport([completion("ok")])
+    provider = scripted_provider({"name": "kilocode"}, transport, env={})
+    complete(provider, provider.model, MESSAGES)
+    [call] = transport.calls
+    assert call["url"] == "https://api.kilo.ai/api/gateway/chat/completions"
+    assert "authorization" not in call["headers"]

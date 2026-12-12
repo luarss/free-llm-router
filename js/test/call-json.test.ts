@@ -154,15 +154,39 @@ describe("chat", () => {
   });
 
   it("raises AllProvidersFailed with diagnostics, including missing keys", async () => {
-    const keyless = resolveProvider({ name: "deepseek" }, {});
+    const withoutKey = resolveProvider({ name: "deepseek" }, {});
     const { fetchImpl } = scriptedFetch([httpError(500)]);
     await assert.rejects(
-      chat("ping", { providers: [keyless, provider("down", fetchImpl)] }),
+      chat("ping", { providers: [withoutKey, provider("down", fetchImpl)] }),
       (error: AllProvidersFailed) => {
         assert.deepEqual(error.errors, ["deepseek/*: no key (DEEPSEEK_API_KEY) in env", "down/m: HTTP 500: upstream"]);
         return true;
       },
     );
+  });
+});
+
+describe("keyless failover", () => {
+  function keylessChain(fetch: FetchLike) {
+    const local = resolveProvider({ name: "local", baseUrl: "https://local.test/v1", model: "m", keyless: true, fetch }, {});
+    return [resolveProvider({ name: "groq", fetch }, {}), local];
+  }
+
+  it("attempts a keyless provider when no keys are set", async () => {
+    const { fetchImpl, hosts } = routedFetch({ local: [completion("hello")] });
+    const result = await chat({ prompt: "ping", providers: keylessChain(fetchImpl), returnResult: true });
+    assert.deepEqual([result.provider, result.model, result.text], ["local", "m", "hello"]);
+    assert.deepEqual(result.errors, ["groq/*: no key (GROQ_API_KEY) in env"]);
+    assert.deepEqual(hosts, ["local"]);
+  });
+
+  it("reports a failing keyless provider like any other", async () => {
+    const { fetchImpl, hosts } = routedFetch({ local: [httpError(500)] });
+    await assert.rejects(chat("ping", { providers: keylessChain(fetchImpl) }), (error: AllProvidersFailed) => {
+      assert.deepEqual(error.errors, ["groq/*: no key (GROQ_API_KEY) in env", "local/m: HTTP 500: upstream"]);
+      return true;
+    });
+    assert.deepEqual(hosts, ["local"]);
   });
 });
 

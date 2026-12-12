@@ -148,7 +148,7 @@ def _report_exhausted(provider, failures, settings):
 
 
 def _run_provider(provider, messages, params, settings, accept, failures, needs_vision=False):
-    if not provider.api_key:
+    if not provider.usable:
         failures.append(_Failure(provider.name, "*", f"no key ({provider.key_env}) in env"))
         return None
     models = provider.vision_models if needs_vision else provider.models
